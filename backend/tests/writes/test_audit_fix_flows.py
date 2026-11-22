@@ -94,10 +94,11 @@ def _login(client, email):
 def test_app_registration_and_google_signin_create_the_same_student(client, app, world):
     app_email, google_email, default_email = world["email"]("app"), world["email"]("google"), world["email"]("api")
     res = client.post('/api/auth/register', json={'name': '[TEST] Audit app', 'email': app_email, 'password': PASSWORD,
-                                                   'role': 'user', 'phone': '', 'gender': '', 'university': ''})
+                                                   'role': 'user', 'phone': '', 'gender': '', 'university': '',
+                                                   'terms_accepted': True})
     assert res.status_code == 201
     assert client.post('/api/auth/register', json={'name': '[TEST] Audit api', 'email': default_email,
-                                                    'password': PASSWORD}).status_code == 201
+                                                    'password': PASSWORD, 'terms_accepted': True}).status_code == 201
     assert _google(client, google_email).status_code == 200
 
     app_user, google_user, api_user = _row(app, app_email), _row(app, google_email), _row(app, default_email)

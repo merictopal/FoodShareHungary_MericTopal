@@ -49,6 +49,11 @@ class User(db.Model):
     reset_code_expires_at = db.Column(db.DateTime, nullable=True)
     reset_code_attempts = db.Column(db.Integer, default=0, nullable=False)
 
+    # --- CONSENT (migrations/2026-11-22_users_terms_accepted.sql) ---
+    # When the Terms of Service / Privacy Policy were accepted (naive UTC). NULL = not recorded
+    # (accounts created before consent was stored, or Google sign-ins).
+    terms_accepted_at = db.Column(db.DateTime, nullable=True)
+
     # Clean, single-source-of-truth relationships with fully qualified paths
     restaurant_profile = db.relationship('app.models.user.RestaurantProfile', backref='owner', uselist=False, cascade="all, delete-orphan")
     claims = db.relationship('app.models.offer.Claim', backref='student', lazy='dynamic')

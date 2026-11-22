@@ -146,6 +146,11 @@ class AuthService:
             AuthService.log_audit(None, 'REGISTER_FAILED', f"Email already in use: {email}")
             return {'success': False, 'error': 'Conflict', 'message': 'This email address is already in use.', 'status': 409}
 
+        # Consent must be explicit (JSON true, not a truthy string), so every e-mail account has a recorded acceptance
+        if data.get('terms_accepted') is not True:
+            return {'success': False, 'error': 'Terms Required',
+                    'message': 'You must accept the Terms of Service and Privacy Policy.', 'status': 400}
+
         initial_status = 'pending' if role == 'restaurant' else 'unverified'
 
         try:
@@ -161,7 +166,8 @@ class AuthService:
                 occupation=occupation,
                 university=university,
                 major=major,
-                study_year=study_year
+                study_year=study_year,
+                terms_accepted_at=datetime.utcnow()
             )
             new_user.password = password
             

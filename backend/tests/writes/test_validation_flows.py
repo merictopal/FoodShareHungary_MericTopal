@@ -79,9 +79,30 @@ def _local_path(app, url):
     return os.path.join(app.root_path, "static", "uploads", url.split("/static/uploads/", 1)[1])
 
 
+def test_registration_records_terms_acceptance_time(app, client, world):
+    # E-mail registration stores when consent was given (naive UTC); a refused request stores nothing
+    email = world["emails"][0]
+    assert client.post("/api/auth/register", json={"name": "[TEST] Terms", "email": email, "password": PASSWORD,
+                                                   "role": "student"}).status_code == 400
+    with app.app_context():
+        from app.extensions import db
+        assert db.session.execute(text("SELECT count(*) FROM users WHERE email = :e"), {"e": email}).scalar() == 0
+
+    before = datetime.utcnow()
+    res = client.post("/api/auth/register", json={"name": "[TEST] Terms", "email": email, "password": PASSWORD,
+                                                  "role": "student", "terms_accepted": True})
+    assert res.status_code == 201, res.get_json()
+    with app.app_context():
+        from app.extensions import db
+        stored = db.session.execute(text("SELECT terms_accepted_at FROM users WHERE id = :i"),
+                                    {"i": res.get_json()["user_id"]}).scalar()
+    assert stored is not None and before - timedelta(seconds=5) <= stored <= datetime.utcnow() + timedelta(seconds=5)
+
+
 def test_email_normalisation_and_password_update(app, client, world):
     mixed = f"  Fix2-{world['tag']}@FS-Test.LOCAL "
-    res = client.post("/api/auth/register", json={"name": "[TEST] Fix2", "email": mixed, "password": PASSWORD, "role": "user"})
+    res = client.post("/api/auth/register", json={"name": "[TEST] Fix2", "email": mixed, "password": PASSWORD, "role": "user",
+                                                  "terms_accepted": True})
     assert res.status_code == 201, res.get_json()
     user_id = res.get_json()["user_id"]
     with app.app_context():
@@ -104,7 +125,8 @@ def test_email_normalisation_and_password_update(app, client, world):
 
 
 def test_valid_uploads_are_stored_with_detected_type(app, client, world):
-    res = client.post("/api/auth/register", json={"name": "[TEST] Fix2", "email": world["emails"][0], "password": PASSWORD, "role": "user"})
+    res = client.post("/api/auth/register", json={"name": "[TEST] Fix2", "email": world["emails"][0], "password": PASSWORD, "role": "user",
+                                                  "terms_accepted": True})
     user_id = res.get_json()["user_id"]
     headers = auth(_token(app, user_id, "user"))
 

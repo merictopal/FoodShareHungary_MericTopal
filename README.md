@@ -114,7 +114,7 @@ Only folders/files that are part of the repository are shown (dependencies, buil
 │   │   ├── routes/              auth_routes, student_routes, restaurant_routes, admin_routes, upload_routes
 │   │   ├── services/            auth, qr (offers/claims/verification), recommendation, notification, storage
 │   │   └── utils/               decorators (role/ownership checks), validators, constants, geo
-│   ├── migrations/              4 idempotent SQL migrations (for databases created before these changes)
+│   ├── migrations/              5 idempotent SQL migrations (for databases created before these changes)
 │   ├── tests/                   pytest: smoke/, edge/, writes/, conftest.py, helpers.py
 │   ├── config.py                configuration classes (reads backend/.env)
 │   ├── run.py                   development server entry point
@@ -206,6 +206,7 @@ psql -U postgres -h 127.0.0.1 -d foodshare_db -v ON_ERROR_STOP=1 -f backend/migr
 psql -U postgres -h 127.0.0.1 -d foodshare_db -v ON_ERROR_STOP=1 -f backend/migrations/2026-09-29_leaderboard_unique_restaurant.sql
 psql -U postgres -h 127.0.0.1 -d foodshare_db -v ON_ERROR_STOP=1 -f backend/migrations/2026-09-29_restaurant_geom_backfill_index.sql
 psql -U postgres -h 127.0.0.1 -d foodshare_db -v ON_ERROR_STOP=1 -f backend/migrations/2026-10-02_users_password_reset.sql
+psql -U postgres -h 127.0.0.1 -d foodshare_db -v ON_ERROR_STOP=1 -f backend/migrations/2026-11-22_users_terms_accepted.sql
 ```
 
 > Running the migrations **before** the first backend start fails (`relation "claims" does not exist`), because the

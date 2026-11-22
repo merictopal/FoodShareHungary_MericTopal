@@ -76,6 +76,19 @@ def test_register_rejects_invalid_email_or_short_password(client, no_side_effect
     _no_leak(res)
 
 
+@pytest.mark.parametrize("terms", ["<missing>", False, None, "true", 1, "yes"])
+def test_register_requires_explicit_terms_acceptance(client, no_side_effects, terms):
+    # Consent must be the JSON literal true; anything else is refused before a row (or audit entry) is written
+    payload = {"name": "[TEST] x", "role": "student", "email": "no-terms@fs-test.local", "password": "Valid123"}
+    if terms != "<missing>":
+        payload["terms_accepted"] = terms
+    res = client.post("/api/auth/register", json=payload)
+    assert res.status_code == 400
+    body = res.get_json()
+    assert body["error"] == "Terms Required" and body["success"] is False
+    _no_leak(res)
+
+
 def test_register_rejects_case_variant_of_existing_email(app, client, no_side_effects, admin):
     from app.models import User
     with app.app_context():
