@@ -71,10 +71,20 @@ def _first_user(app, **filters):
 
 @pytest.fixture(scope="session")
 def student(app):
-    found = _first_user(app, role="student")
-    if not found:
-        pytest.skip("No student user in the dev DB")
-    return found
+    """
+    A student who may use the student API: either student role (incl. legacy 'user') and verified.
+    Picking the first role='student' row made the suite depend on whoever signed up last
+    (a new Google account is unverified and gets 403 before any input validation).
+    """
+    from app.models import User
+    from app.utils.constants import STUDENT_ROLES
+
+    with app.app_context():
+        user = (User.query.filter(User.role.in_(STUDENT_ROLES), User.verification_status == "verified")
+                .order_by(User.id).first())
+        if not user:
+            pytest.skip("No verified student user in the dev DB")
+        return user.id, user.role
 
 
 @pytest.fixture(scope="session")

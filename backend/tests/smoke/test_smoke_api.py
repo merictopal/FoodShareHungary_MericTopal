@@ -69,6 +69,17 @@ def test_protected_routes_reject_anonymous(client, method, path):
     assert res.status_code == 401, f"{method} {path} answered {res.status_code} without a token"
 
 
+def test_student_fixture_is_a_verified_student(app, student):
+    # Guards the fixture's intent: student-API tests must not hit the verification 403 by accident.
+    from app.extensions import db
+    from app.models import User
+    from app.utils.constants import STUDENT_ROLES
+
+    with app.app_context():
+        user = db.session.get(User, student[0])
+        assert user.role in STUDENT_ROLES and user.verification_status == "verified"
+
+
 def test_student_can_read_own_profile(client, mint_token, student):
     user_id, role = student
     res = client.get(f"/api/auth/me/{user_id}", headers=auth(mint_token(user_id, role)))
