@@ -18,6 +18,7 @@ const ERROR_TITLE_KEYS: Record<string, string> = {
   'Wrong Restaurant': 'err_qr_wrong_restaurant',
   'Invalid Code': 'scanner_invalid_qr',
   'Validation Error': 'err_check_input',
+  'Terms Required': 'terms_required_msg',
 };
 
 /**

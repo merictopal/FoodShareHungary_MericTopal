@@ -176,6 +176,8 @@ const RegisterScreen = ({ navigation }: any) => {
       email,
       password,
       role: backendRole,
+      // Only reachable with the checkbox ticked (validated above); the backend records the time of acceptance
+      terms_accepted: agreedToTerms,
       phone,
       date_of_birth: dob,
       address:
