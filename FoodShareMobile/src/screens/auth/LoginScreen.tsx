@@ -22,6 +22,7 @@ import {
 } from '../../constants/theme';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
+import { LegalModal } from '../../components/LegalModal';
 import { isValidEmail } from '../../utils/validation';
 
 import {
@@ -42,6 +43,8 @@ const LoginScreen = ({ navigation }: any) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  // Google ID token of a first sign-in that is waiting for the user's consent (legal modal open while set)
+  const [pendingGoogleToken, setPendingGoogleToken] = useState<string | null>(null);
 
   const handleLogin = async () => {
     // Show what is missing next to the field instead of silently ignoring the tap.
@@ -78,7 +81,10 @@ const LoginScreen = ({ navigation }: any) => {
         userInfo?.idToken;
 
       if (idToken) {
-        await loginWithGoogle(idToken);
+        const result = await loginWithGoogle(idToken);
+        if (result === 'terms_required') {
+          setPendingGoogleToken(idToken);
+        }
       } else {
         throw new Error(
           'No ID token received from Google payload',
@@ -89,6 +95,26 @@ const LoginScreen = ({ navigation }: any) => {
         'Google Sign-In Error or User Cancelled the flow:',
         error,
       );
+    }
+  };
+
+  // Consent given in the legal modal: retry the same Google sign-in, now creating the account
+  const handleGoogleTermsAccept = async () => {
+    if (!pendingGoogleToken) return;
+    const result = await loginWithGoogle(pendingGoogleToken, true);
+    if (result !== 'ok') {
+      // 'failed' already showed an alert; leave the half-finished Google session so the next tap starts clean
+      await handleGoogleTermsCancel();
+    }
+  };
+
+  // Consent refused: no account is created; drop the token and the Google session, stay on this screen
+  const handleGoogleTermsCancel = async () => {
+    setPendingGoogleToken(null);
+    try {
+      await GoogleSignin.signOut();
+    } catch (error) {
+      console.log('Google sign-out after cancelled consent failed.');
     }
   };
 
@@ -293,6 +319,14 @@ const LoginScreen = ({ navigation }: any) => {
           </Text>
         </View>
       </ScrollView>
+      {/* First Google sign-in: the account is only created after explicit consent */}
+      <LegalModal
+        visible={pendingGoogleToken !== null}
+        requireConsent
+        acceptLoading={isLoading}
+        onAccept={handleGoogleTermsAccept}
+        onClose={handleGoogleTermsCancel}
+      />
     </KeyboardAvoidingView>
   );
 };

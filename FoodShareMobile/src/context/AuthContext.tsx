@@ -20,6 +20,9 @@ export type User = {
   verification_status?: 'verified' | 'pending' | 'unverified';
 } | null;
 
+// Outcome of a Google sign-in attempt (see loginWithGoogle)
+export type GoogleLoginResult = 'ok' | 'terms_required' | 'failed';
+
 type AuthContextType = {
   user: User;
   isLoading: boolean;
@@ -33,8 +36,8 @@ type AuthContextType = {
   updateUser: (u: User) => void;
   // Re-reads the logged-in user from the backend; resolves to the fresh user (or null if it couldn't)
   refreshUser: () => Promise<User>;
-  // 🚀 NEW: Added Google Login function type
-  loginWithGoogle: (idToken: string) => Promise<void>; 
+  // Google sign-in; termsAccepted is sent only after the user accepted the legal modal (first sign-in)
+  loginWithGoogle: (idToken: string, termsAccepted?: boolean) => Promise<GoogleLoginResult>;
 };
 
 // --- CONSTANT KEYS (For AsyncStorage) ---
@@ -175,25 +178,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [t]);
 
   // --- 5. GOOGLE LOGIN (NEW) ---
-  const loginWithGoogle = useCallback(async (idToken: string) => {
+  // 'terms_required': the Google identity has no account yet and the backend needs explicit consent
+  // (409, code terms_required). No alert then: the login screen shows the legal modal and retries.
+  const loginWithGoogle = useCallback(async (idToken: string, termsAccepted = false): Promise<GoogleLoginResult> => {
     setIsLoading(true);
     try {
-      // Send the Google ID Token to our Python backend for verification
-      const res = await client.post('/auth/google', { token: idToken });
-      
+      // Send the Google ID Token to our Python backend for verification; consent only when the user gave it
+      const res = await client.post('/auth/google', termsAccepted
+        ? { token: idToken, terms_accepted: true }
+        : { token: idToken });
+
       if (res.data.success) {
         // Save the session exactly like a standard login (tokens first, then user state)
         if (res.data.token) await AsyncStorage.setItem(STORAGE_KEYS.TOKEN, res.data.token);
         if (res.data.refresh_token) await AsyncStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, res.data.refresh_token);
         await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(res.data.user));
         setUser(res.data.user);
-      } else {
-        throw new Error(res.data.message);
+        return 'ok';
       }
+      throw new Error(res.data.message);
     } catch (error: any) {
+      if (error?.response?.status === 409 && error?.response?.data?.code === 'terms_required') {
+        return 'terms_required';
+      }
       Alert.alert(t('error'), t(apiErrorKey(error, 'google_login_failed')));
       // Status/message only: the error object carries the request body (the Google ID token)
       console.warn('Google backend auth failed:', error?.response?.status ?? error?.message);
+      return 'failed';
     } finally {
       setIsLoading(false);
     }
