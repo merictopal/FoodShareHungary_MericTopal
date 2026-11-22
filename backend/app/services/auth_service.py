@@ -19,6 +19,7 @@ from app.models.user import AuditLog
 from app.services.storage_service import StorageService
 from app.extensions import db
 from app.utils.decorators import account_block, RESTAURANT_REJECTED_STATUS
+from app.utils.constants import JWT_DECODE_OPTIONS
 
 # Public registration may create these roles; 'user' is the legacy alias of 'student' and is stored as 'student',
 # so app registration and Google sign-in produce the same role (old 'user' rows stay valid via STUDENT_ROLES).
@@ -251,7 +252,7 @@ class AuthService:
             
         try:
             secret_key = current_app.config['JWT_SECRET_KEY']
-            decoded = jwt.decode(refresh_token, secret_key, algorithms=["HS256"])
+            decoded = jwt.decode(refresh_token, secret_key, algorithms=["HS256"], options=JWT_DECODE_OPTIONS)
             
             if decoded.get('type') != 'refresh':
                 return {'success': False, 'message': 'Invalid token type.', 'status': 401}

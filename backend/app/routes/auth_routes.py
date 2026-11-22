@@ -4,6 +4,7 @@ from app.services.auth_service import AuthService
 from app.utils.decorators import token_required, student_required
 from flask_limiter.util import get_remote_address
 from app import limiter
+from app.utils.constants import JWT_DECODE_OPTIONS
 
 # Credential endpoints: 5 attempts per minute per IP (brute-force protection). Keyed by IP even when a
 # token is sent, so extra accounts can't buy extra attempts.
@@ -16,7 +17,8 @@ def _refresh_token_key():
     token = (request.get_json(silent=True) or {}).get('refresh_token')
     if isinstance(token, str):
         try:
-            data = jwt.decode(token, current_app.config['JWT_SECRET_KEY'], algorithms=["HS256"])
+            data = jwt.decode(token, current_app.config['JWT_SECRET_KEY'], algorithms=["HS256"],
+                              options=JWT_DECODE_OPTIONS)
             if data.get('type') == 'refresh' and data.get('user_id') is not None:
                 return f"user:{data['user_id']}"
         except jwt.InvalidTokenError:

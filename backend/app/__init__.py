@@ -6,6 +6,7 @@ from flask_limiter.util import get_remote_address
 from werkzeug.exceptions import HTTPException
 from config import config
 from .extensions import db, cors
+from .utils.constants import JWT_DECODE_OPTIONS
 
 # --- SECURITY: BRUTE FORCE PROTECTION ---
 def rate_limit_key():
@@ -17,7 +18,8 @@ def rate_limit_key():
     parts = request.headers.get('Authorization', '').split()
     if len(parts) == 2 and parts[0] == 'Bearer':
         try:
-            data = jwt.decode(parts[1], current_app.config['JWT_SECRET_KEY'], algorithms=["HS256"])
+            data = jwt.decode(parts[1], current_app.config['JWT_SECRET_KEY'], algorithms=["HS256"],
+                              options=JWT_DECODE_OPTIONS)
             if data.get('type') == 'access' and data.get('user_id') is not None:
                 return f"user:{data['user_id']}"
         except jwt.InvalidTokenError:

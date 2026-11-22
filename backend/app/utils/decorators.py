@@ -1,7 +1,7 @@
 import jwt
 from functools import wraps
 from flask import request, jsonify, current_app, g
-from app.utils.constants import STUDENT_ROLES
+from app.utils.constants import STUDENT_ROLES, JWT_DECODE_OPTIONS
 
 
 def is_account_suspended(user):
@@ -58,7 +58,8 @@ def role_required(allowed_roles):
 
             try:
                 # 2. Cryptographically verify the token
-                data = jwt.decode(token, current_app.config['JWT_SECRET_KEY'], algorithms=["HS256"])
+                data = jwt.decode(token, current_app.config['JWT_SECRET_KEY'], algorithms=["HS256"],
+                                  options=JWT_DECODE_OPTIONS)
                 
                 # 🛡️ SECURITY FIX: The ultimate check! Block Refresh Tokens from accessing standard APIs.
                 # Only short-lived "access" tokens are allowed through this gate.

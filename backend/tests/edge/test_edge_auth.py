@@ -22,6 +22,21 @@ def test_malformed_authorization_header_is_401(client, header):
     assert res.status_code == 401
 
 
+def test_correctly_signed_token_without_exp_is_rejected(app, client, admin):
+    # A token that never expires must not work, even when it is signed with the real key
+    import jwt
+    secret = app.config["JWT_SECRET_KEY"]
+    access = jwt.encode({"user_id": admin[0], "role": admin[1], "type": "access"}, secret, algorithm="HS256")
+    refresh = jwt.encode({"user_id": admin[0], "type": "refresh"}, secret, algorithm="HS256")
+
+    res = client.get("/api/admin/stats", headers=auth(access))
+    assert res.status_code == 401
+    assert res.get_json()["error"] == "Invalid Token"
+    res = client.post("/api/auth/refresh", json={"refresh_token": refresh})
+    assert res.status_code == 401
+    assert "token" not in res.get_json()
+
+
 def test_expired_token_is_401(client, mint_token, admin):
     token = mint_token(admin[0], admin[1], expires_in=timedelta(seconds=-5))
     res = client.get("/api/admin/stats", headers=auth(token))
