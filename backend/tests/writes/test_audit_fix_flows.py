@@ -80,10 +80,11 @@ def _row(app, email):
                                        **{f: getattr(u, f) for f in OPTIONAL_FIELDS}}
 
 
-def _google(client, email, verified=True):
+def _google(client, email, verified=True, terms_accepted=False):
     identity = {'email': email, 'email_verified': verified, 'name': '[TEST] Audit Google', 'picture': ''}
+    payload = {'token': 'stub', 'terms_accepted': True} if terms_accepted else {'token': 'stub'}
     with patch(GOOGLE_VERIFY, return_value=identity):
-        return client.post('/api/auth/google', json={'token': 'stub'})
+        return client.post('/api/auth/google', json=payload)
 
 
 def _login(client, email):
@@ -99,7 +100,7 @@ def test_app_registration_and_google_signin_create_the_same_student(client, app,
     assert res.status_code == 201
     assert client.post('/api/auth/register', json={'name': '[TEST] Audit api', 'email': default_email,
                                                     'password': PASSWORD, 'terms_accepted': True}).status_code == 201
-    assert _google(client, google_email).status_code == 200
+    assert _google(client, google_email, terms_accepted=True).status_code == 200  # first sign-in needs consent
 
     app_user, google_user, api_user = _row(app, app_email), _row(app, google_email), _row(app, default_email)
     assert app_user["role"] == google_user["role"] == api_user["role"] == "student"
@@ -126,6 +127,37 @@ def test_google_signin_reuses_an_existing_app_account(client, app, world):
     with app.app_context():
         from app.extensions import db
         assert db.session.execute(text("SELECT count(*) FROM users WHERE lower(email) = :e"), {"e": email}).scalar() == 1
+
+
+# --- Consent on the first Google sign-in ---
+def test_first_google_signin_with_consent_records_the_acceptance_time(client, app, world):
+    email = world["email"]("google-consent")
+    assert _google(client, email).status_code == 409          # no flag: refused, nothing created
+    assert _row(app, email) is None
+
+    before = datetime.utcnow()
+    res = _google(client, email, terms_accepted=True)
+    assert res.status_code == 200, res.get_json()
+    assert res.get_json()['token']
+    with app.app_context():
+        from app.extensions import db
+        row = db.session.execute(text("SELECT terms_accepted_at, role FROM users WHERE lower(email) = :e"),
+                                 {"e": email}).one()
+    assert row[1] == 'student'
+    assert row[0] is not None and before - timedelta(seconds=5) <= row[0] <= datetime.utcnow() + timedelta(seconds=5)
+
+
+def test_existing_account_signs_in_with_google_without_consent_flag_and_is_not_backfilled(client, app, world):
+    email = world["email"]("student")          # created by the fixture with terms_accepted_at = NULL
+    res = _google(client, email)
+    assert res.status_code == 200
+    assert res.get_json()['user']['id'] == world["student"]
+    # Sending the flag on a later sign-in does not backfill an existing account either
+    assert _google(client, email, terms_accepted=True).status_code == 200
+    with app.app_context():
+        from app.extensions import db
+        assert db.session.execute(text("SELECT terms_accepted_at FROM users WHERE id = :i"),
+                                  {"i": world["student"]}).scalar() is None
 
 
 def test_admin_role_still_cannot_be_registered(client, app, world):

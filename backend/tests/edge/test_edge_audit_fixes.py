@@ -62,6 +62,36 @@ def test_google_identity_without_email_is_rejected(client, monkeypatch):
     assert res.status_code == 401
 
 
+# --- Consent: a first Google sign-in creates nothing without explicit terms acceptance ---
+@pytest.mark.parametrize('terms', ['<missing>', False, None, 'true', 1])
+def test_first_google_signin_without_consent_is_409_and_writes_nothing(client, monkeypatch, app, terms):
+    from app.extensions import db
+    from app.models import User
+
+    def boom(*args, **kwargs):
+        raise AssertionError('a refused first sign-in must not write or audit anything')
+
+    email = 'google-no-consent@fs-test.local'
+    with app.app_context():
+        assert User.query.filter_by(email=email).count() == 0
+    monkeypatch.setenv('GOOGLE_WEB_CLIENT_ID', 'expected-client-id')
+    monkeypatch.setattr(db.session, 'commit', boom)
+    monkeypatch.setattr(db.session, 'add', boom)
+    payload = {'token': 'stub'}
+    if terms != '<missing>':
+        payload['terms_accepted'] = terms
+    with patch(GOOGLE_VERIFY, return_value=_google_identity(email)), patch(NO_AUDIT, side_effect=boom):
+        res = client.post('/api/auth/google', json=payload)
+
+    body = res.get_json()
+    assert res.status_code == 409
+    assert body['code'] == 'terms_required' and body['error'] == 'Terms Required' and body['success'] is False
+    assert 'token' not in body and 'refresh_token' not in body
+    monkeypatch.undo()
+    with app.app_context():
+        assert User.query.filter_by(email=email).count() == 0
+
+
 # --- F4 / F13: the one access rule (pure, no DB) ---
 @pytest.mark.parametrize('role,status,expected', [
     ('restaurant', 'verified', None),

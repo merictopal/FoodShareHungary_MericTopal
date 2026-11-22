@@ -51,7 +51,8 @@ class User(db.Model):
 
     # --- CONSENT (migrations/2026-11-22_users_terms_accepted.sql) ---
     # When the Terms of Service / Privacy Policy were accepted (naive UTC). NULL = not recorded
-    # (accounts created before consent was stored, or Google sign-ins).
+    # (accounts created before consent was recorded; there is no backfill). Set by e-mail registration
+    # and by the first Google sign-in.
     terms_accepted_at = db.Column(db.DateTime, nullable=True)
 
     # Clean, single-source-of-truth relationships with fully qualified paths

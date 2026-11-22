@@ -38,6 +38,8 @@ RESET_CODE_MAX_ATTEMPTS = 5
 MIN_PASSWORD_LENGTH = 6
 INVALID_RESET_CODE_MESSAGE = 'Invalid or expired reset code.'
 PASSWORD_TOO_SHORT_MESSAGE = f'Password must be at least {MIN_PASSWORD_LENGTH} characters.'
+# Shared by e-mail registration (400) and first Google sign-in (409, code 'terms_required')
+TERMS_REQUIRED_MESSAGE = 'You must accept the Terms of Service and Privacy Policy.'
 
 # Same rule as the mobile app's isValidEmail (FoodShareMobile/src/utils/validation.ts)
 EMAIL_PATTERN = re.compile(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
@@ -149,8 +151,7 @@ class AuthService:
 
         # Consent must be explicit (JSON true, not a truthy string), so every e-mail account has a recorded acceptance
         if data.get('terms_accepted') is not True:
-            return {'success': False, 'error': 'Terms Required',
-                    'message': 'You must accept the Terms of Service and Privacy Policy.', 'status': 400}
+            return {'success': False, 'error': 'Terms Required', 'message': TERMS_REQUIRED_MESSAGE, 'status': 400}
 
         initial_status = 'pending' if role == 'restaurant' else 'unverified'
 
@@ -421,13 +422,19 @@ class AuthService:
             user = find_user_by_email(email)
 
             if not user:
-                # First time login! Create a new student account silently
+                # A new account needs the same explicit consent as e-mail registration. Without it nothing is
+                # created or audited; the app shows the legal texts and retries with terms_accepted=true.
+                if data.get('terms_accepted') is not True:
+                    return {'success': False, 'error': 'Terms Required', 'code': 'terms_required',
+                            'message': TERMS_REQUIRED_MESSAGE, 'status': 409}
+
                 user = User(
                     name=name,
                     email=email,
                     role=CANONICAL_STUDENT_ROLE,
                     verification_status='unverified',
-                    avatar_url=avatar_url
+                    avatar_url=avatar_url,
+                    terms_accepted_at=datetime.utcnow()
                 )
                 user.password = secrets.token_urlsafe(16)
                 
