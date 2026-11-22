@@ -8,8 +8,6 @@ import {
   Platform,
   ScrollView,
   Alert,
-  Modal,
-  SafeAreaView,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
@@ -25,6 +23,8 @@ import {
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Header } from '../../components/Header';
+import { LegalModal } from '../../components/LegalModal';
+import { TermsCheckbox } from '../../components/TermsCheckbox';
 import { isValidEmail, MIN_PASSWORD_LENGTH } from '../../utils/validation';
 import { apiErrorKey } from '../../utils/apiErrors';
 
@@ -713,29 +713,13 @@ const RegisterScreen = ({ navigation }: any) => {
 
         {/* TERMS */}
         <View style={styles.termsCard}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => {
+          <TermsCheckbox
+            checked={agreedToTerms}
+            onToggle={() => {
               setAgreedToTerms(!agreedToTerms);
               clearError('terms');
             }}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: agreedToTerms }}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            style={[
-              styles.checkbox,
-              agreedToTerms &&
-                styles.checkboxActive,
-            ]}
-          >
-            {agreedToTerms && (
-              <Ionicons
-                name="checkmark"
-                size={16}
-                color={COLORS.white}
-              />
-            )}
-          </TouchableOpacity>
+          />
 
           <Text style={styles.termsText}>
             {/* Prefix/middle/suffix are separate keys because word order differs between EN/HU/TR */}
@@ -809,85 +793,15 @@ const RegisterScreen = ({ navigation }: any) => {
       </ScrollView>
 
       {/* LEGAL MODAL */}
-      <Modal
+      <LegalModal
         visible={showTermsModal}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() =>
-          setShowTermsModal(false)
-        }
-      >
-        <SafeAreaView
-          style={styles.modalContainer}
-        >
-          <View style={styles.modalHeader}>
-            <View>
-              <Text style={styles.modalEyebrow}>
-                FOODSHARE
-              </Text>
-
-              <Text style={styles.modalTitle}>
-                {t('legal_title')}
-              </Text>
-            </View>
-
-            <TouchableOpacity
-              onPress={() =>
-                setShowTermsModal(false)
-              }
-              style={styles.closeButton}
-              activeOpacity={0.75}
-            >
-              <Ionicons
-                name="close"
-                size={22}
-                color={COLORS.textMain}
-              />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView
-            style={styles.modalBody}
-            showsVerticalScrollIndicator={false}
-          >
-            <Text style={styles.modalHeading}>
-              1. {t('terms_of_service')}
-            </Text>
-
-            <Text style={styles.modalText}>
-              {t('legal_tos_body')}
-            </Text>
-
-            <Text style={styles.modalHeading}>
-              2. {t('privacy_policy')}
-            </Text>
-
-            <Text style={styles.modalText}>
-              {t('legal_privacy_body')}
-            </Text>
-
-            <Text style={styles.modalHeading}>
-              3. {t('legal_docs_heading')}
-            </Text>
-
-            <Text style={styles.modalText}>
-              {t('legal_docs_body')}
-            </Text>
-          </ScrollView>
-
-          <View style={styles.modalFooter}>
-            <Button
-              title={t('legal_accept_btn')}
-              onPress={() => {
-                setAgreedToTerms(true);
-                clearError('terms');
-                setShowTermsModal(false);
-              }}
-              variant="primary"
-            />
-          </View>
-        </SafeAreaView>
-      </Modal>
+        onClose={() => setShowTermsModal(false)}
+        onAccept={() => {
+          setAgreedToTerms(true);
+          clearError('terms');
+          setShowTermsModal(false);
+        }}
+      />
     </KeyboardAvoidingView>
   );
 };
@@ -1161,29 +1075,6 @@ const styles = StyleSheet.create({
     ...SHADOWS.light,
   },
 
-  checkbox: {
-    width: 22,
-    height: 22,
-
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    borderRadius: 6,
-
-    borderWidth: 1.5,
-    borderColor: COLORS.borderStrong,
-
-    backgroundColor: COLORS.surface,
-
-    marginRight: SPACING.md,
-    marginTop: 1,
-  },
-
-  checkboxActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-  },
-
   termsText: {
     flex: 1,
 
@@ -1239,93 +1130,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
 
     color: COLORS.primary,
-  },
-
-  /* ---------------- MODAL ---------------- */
-
-  modalContainer: {
-    flex: 1,
-
-    backgroundColor: COLORS.background,
-  },
-
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-
-    paddingHorizontal: SPACING.xxl,
-    paddingVertical: SPACING.lg,
-
-    backgroundColor: COLORS.surface,
-
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-
-  modalEyebrow: {
-    fontSize: 10,
-    fontWeight: '800',
-
-    color: COLORS.primary,
-
-    letterSpacing: 1,
-  },
-
-  modalTitle: {
-    marginTop: 2,
-
-    fontSize: 20,
-    fontWeight: '800',
-
-    color: COLORS.textMain,
-  },
-
-  closeButton: {
-    width: 42,
-    height: 42,
-
-    alignItems: 'center',
-    justifyContent: 'center',
-
-    borderRadius: SIZES.radius,
-
-    backgroundColor: COLORS.surfaceSecondary,
-
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-
-  modalBody: {
-    flex: 1,
-
-    paddingHorizontal: SPACING.xxl,
-  },
-
-  modalHeading: {
-    fontSize: 16,
-    fontWeight: '800',
-
-    color: COLORS.textMain,
-
-    marginTop: SPACING.xxl,
-    marginBottom: SPACING.sm,
-  },
-
-  modalText: {
-    fontSize: 14,
-    lineHeight: 23,
-
-    color: COLORS.textSub,
-  },
-
-  modalFooter: {
-    padding: SPACING.xxl,
-
-    backgroundColor: COLORS.surface,
-
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
   },
 });
 
