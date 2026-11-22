@@ -20,7 +20,9 @@ def test_bot_can_register():
         "email": BOT_EMAIL,
         "password": BOT_PASSWORD,
         "role": "student",
-        "date_of_birth": "15/08/2002"
+        "date_of_birth": "15/08/2002",
+        # Registration requires explicit consent (400 "Terms Required" otherwise)
+        "terms_accepted": True
     }
     
     # Send POST request to the register endpoint

@@ -267,9 +267,8 @@ npm run dev           # Vite dev server
 - The dashboard has **no environment variables**. The API base URL is hard-coded in
   `admin-dashboard/src/api/client.ts` as `http://127.0.0.1:5000/api`, so the backend must run on that address.
 - Log in with an **admin** account (section 5). Non-admin accounts are rejected.
-- Production build: `npm run build` runs `tsc -b && vite build` and **currently fails** because of one existing
-  TypeScript error (`src/pages/Dashboard.tsx(214,37): error TS6133: 'entry' is declared but its value is never read`).
-  `npx vite build` (without the type check) succeeds and writes `dist/`. The dev server is not affected.
+- Production build: `npm run build` runs `tsc -b && vite build` and writes `dist/` (the former TS6133 error in
+  `src/pages/Dashboard.tsx` was fixed on 2026-11-22). `npx vite build` builds without the type check.
 
 ### 4.4 Mobile app (Android)
 
@@ -361,17 +360,19 @@ in `backend/private_uploads/` (git-ignored) and the admin sees a signed 5-minute
 **Registering through the API** (alternative to the app, e.g. for the first admin), with the backend running:
 
 ```powershell
-$body = @{ name = "Admin"; email = "admin@example.com"; password = "CHOOSE_A_PASSWORD"; role = "student" } | ConvertTo-Json
+$body = @{ name = "Admin"; email = "admin@example.com"; password = "CHOOSE_A_PASSWORD"; role = "student"; terms_accepted = $true } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5000/api/auth/register -ContentType "application/json" -Body $body
 ```
 
 ```bash
 curl -X POST http://127.0.0.1:5000/api/auth/register -H "Content-Type: application/json" \
-  -d '{"name":"Admin","email":"admin@example.com","password":"CHOOSE_A_PASSWORD","role":"student"}'
+  -d '{"name":"Admin","email":"admin@example.com","password":"CHOOSE_A_PASSWORD","role":"student","terms_accepted":true}'
 ```
 
 A restaurant registration additionally sends `"role": "restaurant"`, `"business_name"`, `"address"` and optionally
-`"lat"`/`"lng"`. Registration and login share the rate limit of 5 requests per minute per IP (HTTP 429 when exceeded).
+`"lat"`/`"lng"`. Every registration must send `"terms_accepted": true` (the app sends it when the Terms checkbox
+is ticked; the time is stored in `users.terms_accepted_at`), otherwise it is refused with HTTP 400 "Terms Required".
+Registration and login share the rate limit of 5 requests per minute per IP (HTTP 429 when exceeded).
 
 ---
 
@@ -471,7 +472,7 @@ python scripts/run_checks.py --all    # everything
 ```
 
 Runs `pytest -m "smoke or edge"` in `backend/` and a TypeScript *ratchet*: the number of `tsc` errors per frontend
-must not exceed `scripts/tsc-baseline.json` (admin 1, mobile 14). Requires `npx` on `PATH`.
+must not exceed `scripts/tsc-baseline.json` (admin 0, mobile 14). Requires `npx` on `PATH`.
 Exit code 0 = green, 1 = a check failed, 2 = a check could not run.
 
 ### 8.2 Backend smoke and edge tests (read-only)
@@ -532,7 +533,7 @@ npm run lint           # ESLint
 cd admin-dashboard
 npx tsc -b --noEmit
 npm run lint
-npm run build          # currently fails (1 TypeScript error), see 4.3
+npm run build          # type check + production bundle
 npx vite build         # bundle without type check
 ```
 
@@ -605,8 +606,8 @@ Confirmed in the code / `PROJECT_STATE.md` at the time of writing:
 - Rate limits are in memory (reset on restart; not shared between processes).
 - Push/inbox notification texts are not translated (the app UI is available in English, Hungarian and Turkish).
 - `GET /api/leaderboard` is registered twice; the restaurant variant is unreachable (pinned by an `xfail` test).
-- Existing tooling failures listed in 8.7: TypeScript errors (mobile 14, admin 1), lint errors, failing
-  `App.test.tsx`, failing admin `npm run build`.
+- Existing tooling failures listed in 8.7: TypeScript errors (mobile 14; admin fixed 2026-11-22), lint errors,
+  failing `App.test.tsx` (the admin `npm run build` failure was fixed on 2026-11-22).
 
 The full list of open issues is in [`PROJECT_STATE.md`](PROJECT_STATE.md) §7–§8.
 
