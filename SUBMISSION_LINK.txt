@@ -1,0 +1,22 @@
+FoodShare Hungary - thesis project (source code)
+================================================
+
+Thesis:     Design and Development of FoodShare Hungary -
+            A Location-Based Food Sharing Platform for Students
+Author:     Meriç Topal (E1WU52)
+Supervisor: Peter Novak
+University of Pécs, Faculty of Engineering and Information Technology
+
+Source code repository (public):
+https://github.com/merictopal/FoodShareHungary_MericTopal
+
+Versions (Git tags):
+- v1.0-thesis: the code state described in the thesis
+  https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.0-thesis
+- v1.1-thesis and v1.2-thesis: later fixes after an additional security and privacy review
+  https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.1-thesis
+  https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.2-thesis
+- main branch: the latest version
+
+There is no live deployment. How to run the system from scratch is described in
+SETUP_INSTRUCTIONS.txt (short version) and in README.md (full version), both in the repository root.

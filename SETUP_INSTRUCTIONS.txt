@@ -1,0 +1,93 @@
+FoodShare Hungary - how to run the system from scratch (short version)
+=====================================================================
+
+This is a short summary of README.md (sections 3-7). README.md contains the full details,
+including the exact versions, troubleshooting notes and the test commands.
+The project was developed and verified on Windows 11 (PowerShell). There is no live deployment.
+
+
+1. SOFTWARE TO INSTALL
+----------------------
+- Python (verified with 3.13.3)
+- PostgreSQL (verified with 16.11) with the PostGIS extension (verified with 3.6.1)
+- Node.js >= 20 (admin dashboard: ^20.19.0 or >= 22.12.0; verified with 22.14.0) and npm
+- For the Android app: Android Studio (Android SDK, NDK 27.1.12297006, an emulator), JDK 17
+  General React Native Android setup: https://reactnative.dev/docs/set-up-your-environment
+
+Start order: database -> backend -> admin dashboard -> Metro + Android app.
+
+
+2. DATABASE (PostgreSQL + PostGIS)
+----------------------------------
+The database does not need any data. The backend creates all 7 tables itself on its first start.
+Only an empty database with PostGIS is needed:
+
+  psql -U postgres -h 127.0.0.1 -d postgres -c "CREATE DATABASE foodshare_db;"
+  psql -U postgres -h 127.0.0.1 -d foodshare_db -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+
+Optional: after the backend has started once, the SQL files in backend/migrations/ can be run
+(on a fresh database they change nothing; see README.md section 4.1).
+
+
+3. BACKEND (Flask API)
+----------------------
+  cd backend
+  python -m venv venv
+  .\venv\Scripts\Activate.ps1          (bash: source venv/bin/activate)
+  python -m pip install -r requirements.txt
+  Copy-Item .env.example .env          (bash: cp .env.example .env)
+
+Edit backend/.env and set at least:
+  JWT_SECRET_KEY    = a long random value (the backend does not start without it)
+  DEV_DATABASE_URL  = postgresql://postgres:YOUR_DATABASE_PASSWORD@127.0.0.1/foodshare_db
+  SECRET_KEY        = any random value
+Leave the optional values (AWS, SMTP, Google) empty.
+
+Start:
+  python run.py
+The API runs on http://127.0.0.1:5000. Quick check: http://127.0.0.1:5000/api/offers returns HTTP 200.
+A message about a missing Firebase file is expected without push notifications and is not an error.
+
+
+4. ADMIN DASHBOARD (React)
+--------------------------
+  cd admin-dashboard
+  npm ci
+  npm run dev
+Open http://localhost:5173 (use "localhost", not 127.0.0.1). It needs no configuration;
+the backend must run on http://127.0.0.1:5000.
+
+
+5. MOBILE APP (React Native, Android)
+-------------------------------------
+  cd FoodShareMobile
+  npm ci --legacy-peer-deps
+  Copy-Item .env.example .env
+In FoodShareMobile/.env set:
+  API_URL = http://10.0.2.2:5000/api     (Android emulator address of the host computer)
+  MAPS_API_KEY = a Google Maps Android key (optional; without it the map shows no tiles)
+Also required for the Android build: your own Firebase config file at
+  FoodShareMobile/android/app/google-services.json   (package name: com.foodsharemobile)
+Gradle must find the Android SDK (ANDROID_HOME, or android/local.properties with sdk.dir=...).
+
+Start an emulator, then in two terminals (both in FoodShareMobile):
+  npx react-native start
+  npx react-native run-android
+
+
+6. ACCOUNTS
+-----------
+There are no demo accounts. Register in the app (or through the API, see README.md section 5).
+First administrator: register a normal account, then in the database:
+  psql -U postgres -h 127.0.0.1 -d foodshare_db -c "UPDATE users SET role='admin', verification_status='verified' WHERE email='admin@example.com';"
+(use the e-mail you registered). Restaurants and students are approved by the admin in the dashboard.
+
+
+7. WHAT WORKS WITHOUT EXTERNAL SERVICES
+---------------------------------------
+With only JWT_SECRET_KEY and DEV_DATABASE_URL set, the complete core workflow works:
+registration, admin approval, document upload (stored locally), offers with distances,
+recommendations, claim, QR verification, leaderboard and admin statistics.
+Without the optional services these are not available: push notifications (Firebase),
+Google Sign-In, map tiles (Google Maps) and password-reset e-mails (SMTP).
+Uploads are stored locally instead of AWS S3.
