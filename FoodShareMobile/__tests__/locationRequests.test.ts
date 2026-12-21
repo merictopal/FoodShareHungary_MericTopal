@@ -9,12 +9,14 @@ import { client } from '../src/api/client';
 import { offersApi } from '../src/api/offers';
 import {
   FALLBACK_MAP_CENTER,
+  IOS_AUTHORIZATION_TIMEOUT_MS,
   LOCATION_REFRESH_OPTIONS,
   LOCATION_REFRESH_RETRY_OPTIONS,
   LatLng,
   distanceKm,
   locationQuery,
   movedSignificantly,
+  requestIosLocationAuthorization,
   requestPositionWithRetry,
 } from '../src/screens/student/home/utils';
 
@@ -122,5 +124,51 @@ describe('following the device when it moves', () => {
   it('distance matches the backend formula (Budapest -> Pécs about 170 km)', () => {
     expect(distanceKm(47.4979, 19.0402, 46.0727, 18.2323)).toBeCloseTo(170.1, 0);
     expect(distanceKm(NaN, 0, 1, 1)).toBe(0);
+  });
+});
+
+// Geolocation.requestAuthorization returns void and answers through callbacks (it never returns 'granted')
+describe('iOS location authorization', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('success callback means granted', async () => {
+    await expect(requestIosLocationAuthorization(success => success?.())).resolves.toBe(true);
+  });
+
+  it('error callback (denied / restricted) means not granted', async () => {
+    await expect(
+      requestIosLocationAuthorization((_s, error) => error?.(DENIED as any)),
+    ).resolves.toBe(false);
+  });
+
+  it('a throwing native call means not granted', async () => {
+    await expect(
+      requestIosLocationAuthorization(() => {
+        throw new Error('native module missing');
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it('no callback (status already decided) hands over to getCurrentPosition after the timeout', async () => {
+    const result = requestIosLocationAuthorization(() => {});
+    jest.advanceTimersByTime(IOS_AUTHORIZATION_TIMEOUT_MS - 1);
+    let done = false;
+    result.then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    jest.advanceTimersByTime(1);
+    await expect(result).resolves.toBe(true);
+  });
+
+  it('settles once: a late denial after a success is ignored and the timer is cleared', async () => {
+    let deny: (() => void) | undefined;
+    const result = requestIosLocationAuthorization((success, error) => {
+      deny = () => error?.(DENIED as any);
+      success?.();
+    });
+    deny?.();
+    await expect(result).resolves.toBe(true);
+    expect(jest.getTimerCount()).toBe(0);
   });
 });

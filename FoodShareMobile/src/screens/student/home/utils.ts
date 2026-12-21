@@ -138,6 +138,48 @@ export const requestPositionWithRetry = (
   attempt(firstOptions, retryOnce);
 };
 
+// --- iOS LOCATION PERMISSION ---
+
+// How long to wait for the iOS authorization callback before handing over to getCurrentPosition
+export const IOS_AUTHORIZATION_TIMEOUT_MS = 3000;
+
+type RequestAuthorization = (success?: () => void, error?: (error: GeolocationError) => void) => void;
+
+/*
+ * Promise wrapper around Geolocation.requestAuthorization (iOS). The library returns void and reports the
+ * answer only through callbacks: success = whenInUse/always granted, error = denied or restricted.
+ * Resolves exactly once; a callback arriving after that is ignored.
+ *
+ * Timeout -> true: the native module calls back only when the authorization status CHANGES. When its
+ * CLLocationManager already exists and the user already answered (e.g. HomeScreen mounts again after a
+ * re-login), neither callback fires. Resolving true then hands over to getCurrentPosition, which fails at once
+ * with PERMISSION_DENIED if access was refused (-> requestPositionWithRetry gives up -> fallback load), and
+ * otherwise returns the fix; a first-run dialog still open after the timeout ends in the existing late-fix path.
+ */
+export const requestIosLocationAuthorization = (
+  requestAuthorization: RequestAuthorization,
+  timeoutMs: number = IOS_AUTHORIZATION_TIMEOUT_MS,
+): Promise<boolean> =>
+  new Promise(resolve => {
+    let settled = false;
+    const settle = (granted: boolean) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(granted);
+      }
+    };
+    const timer = setTimeout(() => settle(true), timeoutMs);
+    try {
+      requestAuthorization(
+        () => settle(true),
+        () => settle(false),
+      );
+    } catch {
+      settle(false);
+    }
+  });
+
 // One map marker / info card per restaurant (the backend returns one row per offer).
 export interface RestaurantGroup {
   key: string;

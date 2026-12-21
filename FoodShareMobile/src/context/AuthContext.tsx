@@ -15,9 +15,12 @@ export type User = {
   id: number;
   name: string;
   email: string;
-  role: 'student' | 'restaurant' | 'admin';
+  // 'user' is the legacy alias of 'student' that older accounts still carry in the DB
+  role: 'student' | 'user' | 'restaurant' | 'admin';
   status: string;
   verification_status?: 'verified' | 'pending' | 'unverified';
+  // Public S3 URL of the profile picture; absent/null until the user uploads one
+  avatar_url?: string | null;
 } | null;
 
 // Outcome of a Google sign-in attempt (see loginWithGoogle)

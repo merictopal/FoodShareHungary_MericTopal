@@ -3,7 +3,8 @@ import { Asset } from 'react-native-image-picker';
 
 // --- INTERFACES ---
 export interface CreateOfferData {
-  user_id: number;
+  // Ignored by the backend (the restaurant is taken from the JWT); optional so callers need not send it
+  user_id?: number;
   title: string;
   description: string;
   type: 'free' | 'discount';

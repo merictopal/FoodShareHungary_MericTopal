@@ -56,6 +56,7 @@ import {
   LOCATION_REFRESH_RETRY_OPTIONS,
   locationQuery,
   movedSignificantly,
+  requestIosLocationAuthorization,
   requestPositionWithRetry,
 } from './utils';
 import type { LatLng, RestaurantGroup } from './utils';
@@ -252,12 +253,11 @@ const HomeScreen = ({ navigation }: any) => {
   const requestLocationPermission =
     async (): Promise<boolean> => {
       if (Platform.OS === 'ios') {
-        const result =
-          await Geolocation.requestAuthorization(
-            'whenInUse'
-          );
-
-        return result === 'granted';
+        // requestAuthorization returns void and answers through callbacks (see the helper for why
+        // it also has a timeout). The level comes from Info.plist: only WhenInUse is declared.
+        return requestIosLocationAuthorization(
+          Geolocation.requestAuthorization
+        );
       }
 
       if (Platform.OS === 'android') {

@@ -76,9 +76,11 @@ const LoginScreen = ({ navigation }: any) => {
 
       const userInfo = await GoogleSignin.signIn();
 
+      // google-signin v13+ returns { type, data: { idToken } }; older versions put idToken at the top level.
+      // The typings only know the new shape, so the legacy field is read through a narrow cast.
       const idToken =
         userInfo?.data?.idToken ||
-        userInfo?.idToken;
+        (userInfo as { idToken?: string | null } | null)?.idToken;
 
       if (idToken) {
         const result = await loginWithGoogle(idToken);
