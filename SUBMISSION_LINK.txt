@@ -16,6 +16,8 @@ Versions (Git tags):
 - v1.1-thesis and v1.2-thesis: later fixes after an additional security and privacy review
   https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.1-thesis
   https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.2-thesis
+- v1.3-thesis: the remaining TypeScript errors of the mobile application fixed
+  https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.3-thesis
 - main branch: the latest version
 
 There is no live deployment. How to run the system from scratch is described in
