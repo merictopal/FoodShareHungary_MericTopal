@@ -19,6 +19,8 @@ Versions (Git tags):
 - v1.3-thesis: the remaining TypeScript errors of the mobile application fixed
   https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.3-thesis
 - main branch: the latest version
+- Android APK (release of v1.3-thesis, emulator only, needs the local backend):
+  https://github.com/merictopal/FoodShareHungary_MericTopal/releases/tag/v1.3-thesis
 
 There is no live deployment. How to run the system from scratch is described in
 SETUP_INSTRUCTIONS.txt (short version) and in README.md (full version), both in the repository root.
