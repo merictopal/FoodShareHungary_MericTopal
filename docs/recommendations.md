@@ -54,7 +54,7 @@ candidate generation -> scoring -> re-ranking (upgrade of 2026-10-08; before it,
 - The similarity matrix is rebuilt on every request, with no caching (fine at MVP scale).
 
 ## Evidence
-Synthetic dataset only, run inside a rolled-back transaction: 8 users × 5 restaurants, 23 validated claims, leave-one-out over 19 cases.
+Synthetic dataset only, run inside a rolled-back transaction: 8 users × 5 restaurants, 24 validated claims, leave-one-out over 19 cases.
 CF MRR **0.667** (Hit@1 8, Hit@2 16) vs. popularity MRR **0.307**. Before the ordering fix: MRR 0.627. The data was hand-built and clustered, so this
 shows the implementation works as designed, **not** that it beats popularity in real use. Order = score order went from 4/8 to 8/8 users.
 

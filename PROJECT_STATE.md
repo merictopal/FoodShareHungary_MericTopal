@@ -78,7 +78,7 @@ Full table: `thesis_evidence/2026-09-29/FINAL_REGRESSION_REPORT.md`; raw: `final
 scan, claim 198 validated once, XP +50, leaderboard +20/+1).
 
 **Recommendation evaluation** (synthetic dataset, run through the real service inside a rolled-back transaction – NOT real usage):
-8 users × 5 restaurants, 23 validated claims. Leave-one-out, 19 cases: CF MRR **0.667** (Hit@1 8, Hit@2 16, 1 not ranked) vs.
+8 users × 5 restaurants, 24 validated claims. Leave-one-out, 19 cases: CF MRR **0.667** (Hit@1 8, Hit@2 16, 1 not ranked) vs.
 popularity baseline MRR **0.307** (Hit@1 0, Hit@2 1). Caveat: hand-built clustered data with near-uniform popularity – shows the
 implementation works as designed, not superiority in real use. Before the ordering fix the returned order scored MRR 0.627.
 Real DB: 0 validated claims from real users → everyone gets the cold-start fallback (newest offers).
