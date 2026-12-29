@@ -538,7 +538,7 @@ npx vite build         # bundle without type check
 
 ### 8.7 Results observed while verifying this README (2026-10-18)
 
-**Re-checked on 2026-12-29** (developer checkout, code identical to `v1.3-thesis`). These values replace the ones in the
+**Re-checked on 2026-12-29** (developer checkout, code of `v1.3-thesis`; mobile and backend checks run again for `v1.4-thesis`). These values replace the ones in the
 2026-10-18 table below:
 
 | Check | Result |
@@ -546,9 +546,9 @@ npx vite build         # bundle without type check
 | Mobile TypeScript / lint | **0 errors** / **15 errors, 57 warnings** |
 | Admin TypeScript / lint | **0 errors** / **12 errors** |
 | Admin production bundle (`vite build`) | succeeds |
-| Mobile Jest | 3 suites / 36 tests passed; `__tests__/App.test.tsx` still fails (Firebase ESM, see below) |
+| Mobile Jest | 4 suites / 65 tests passed; `__tests__/App.test.tsx` still fails (Firebase ESM, see below) |
 
-The backend suites were not run in this re-check. The table below is the unchanged record of 2026-10-18.
+Backend suites for `v1.4-thesis`: smoke + edge 253 passed, 1 xfailed; write tests 56 passed. The table below is the unchanged record of 2026-10-18.
 
 Verification simulated a fresh clone: a throwaway copy containing **only the files that are committed** (no `.env`,
 no `node_modules`, no `venv`, no Firebase files), set up by following sections 4 and 5 – new virtual environment

@@ -1,7 +1,7 @@
 # Thesis fact sheet
 
 This isn't a chapter. Use it to check every claim in the thesis. Details are in the domain docs; status is in `PROJECT_STATE.md`.
-Code facts were checked on 2026-12-29 (code of `v1.3-thesis`); test results keep their original dates. Status words: IMPLEMENTED / TESTED / DATABASE VERIFIED / AWS VERIFIED / OBSERVED / NOT TESTED.
+Code facts were checked on 2026-12-29 (code of `v1.4-thesis`); test results keep their original dates. Status words: IMPLEMENTED / TESTED / DATABASE VERIFIED / AWS VERIFIED / OBSERVED / NOT TESTED.
 
 ## 1. What the system implements
 - Flask REST API with PostgreSQL + PostGIS; React Native app (students + restaurants); React/Vite admin panel.

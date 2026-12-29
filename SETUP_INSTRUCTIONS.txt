@@ -60,8 +60,8 @@ the backend must run on http://127.0.0.1:5000.
 
 5. MOBILE APP (React Native, Android)
 -------------------------------------
-Option A (easier): download FoodShareHungary-v1.3.apk from the release page and install it on a
-running Android emulator (drag the file onto the emulator window, or: adb install FoodShareHungary-v1.3.apk).
+Option A (easier): download FoodShareHungary-v1.4.apk from the release page and install it on a
+running Android emulator (drag the file onto the emulator window, or: adb install FoodShareHungary-v1.4.apk).
 The backend must run on the same computer. Option B: build from source as below.
 
   cd FoodShareMobile

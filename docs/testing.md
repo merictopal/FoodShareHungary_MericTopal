@@ -23,7 +23,7 @@ How behaviour is verified, and where the thesis evidence lives. Status vocabular
 - The rules for the test suites are in the `conftest.py` docstring (in-process, read-only, locally minted tokens).
 - Gate: `python scripts/run_checks.py` runs backend `pytest -m "smoke or edge"` plus the TS ratchet (`tsc`; baseline in
   `scripts/tsc-baseline.json`; 0 for both frontends since 2026-12-21). A local pre-push hook can run it.
-- Jest: 3 suites / 36 tests pass, `App.test.tsx` fails to load (Firebase ESM, pre-existing; run 2026-12-29). Mobile release JS bundle builds.
+- Jest: 4 suites / 65 tests pass, `App.test.tsx` fails to load (Firebase ESM, pre-existing; run 2026-12-29). Mobile release JS bundle builds.
 
 - Gate result 2026-09-30, after fixes 19–20: backend 78 passed / 5 xfailed; TypeScript errors at baseline (admin 1, mobile 17).
   New tests:

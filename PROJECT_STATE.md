@@ -1,10 +1,10 @@
 # FoodShare Hungary — Project State (canonical)
 
 Single source of truth for the current technical state, verified evidence and open issues.
-Last updated: **2026-12-29** (outdated statements corrected against the code of `v1.3-thesis`; dated results left as recorded). Earlier: 2026-10-08 (code audit F1–F13, §4b); 2026-10-07 (final evidence after Fixes 1–11, §4a; open issues §7/§8 updated). Previous: 2026-09-30 (final test-data cleanup of DB + S3; fixes 19 notification inbox and 20 universal suspension, tested). Supersedes every report in
+Last updated: **2026-12-29** (outdated statements corrected against the code of `v1.3-thesis`, then the `v1.4-thesis` age fix added; dated results left as recorded). Earlier: 2026-10-08 (code audit F1–F13, §4b); 2026-10-07 (final evidence after Fixes 1–11, §4a; open issues §7/§8 updated). Previous: 2026-09-30 (final test-data cleanup of DB + S3; fixes 19 notification inbox and 20 universal suspension, tested). Supersedes every report in
 `thesis_evidence/2026-09-29/archive/` wherever they differ. BSc Computer Science Engineering thesis project
 (supervisor: Peter Novak). The thesis text is **complete**; the final version was sent to the supervisor on 2026-12-28.
-It covers the hybrid recommendation upgrade (§4), the October audit (§4b) and the fixes up to `v1.3-thesis` (§4c).
+It covers the hybrid recommendation upgrade (§4), the October audit (§4b) and the fixes up to `v1.4-thesis` (§4c).
 
 Status vocabulary (never mix): **IMPLEMENTED** = in code · **TESTED** = executed and observed · **DATABASE VERIFIED** ·
 **AWS VERIFIED** · **OBSERVED** · **NOT TESTED** · **NOT IMPLEMENTED** · **REQUIRES CONFIRMATION**.
@@ -178,16 +178,21 @@ Results: gate `run_checks.py --all` 240 passed / 1 xfailed, TS at baseline (admi
 (`App.test.tsx` still fails, pre-existing Firebase ESM). Emulator regression after fixes passed (see the report). Test data removed;
 DB back to users 4 · restaurant_profiles 1 · offers 6 · claims 2 · leaderboard 1 · notifications 12 · audit_logs 138.
 
-## 4c. Changes after the audit (2026-10-18 to 2026-12-21, from the git history)
+## 4c. Changes after the audit (2026-10-18 to 2026-12-29, from the git history)
 
 - Consent: e-mail registration requires `terms_accepted: true` (400 otherwise) and stores `users.terms_accepted_at`; a first
   Google sign-in without consent gets 409 `terms_required` and creates no account.
 - JWTs without an `exp` claim are rejected. Flask 3.1.3, Werkzeug 3.1.9, Flask-Cors 6.0.1, PyJWT 2.15.0, axios 1.20.0.
 - All TypeScript errors fixed (admin 2026-11-22, mobile 2026-12-21); baseline 0 / 0 (`scripts/tsc-baseline.json`).
-- Tags `v1.0-thesis` to `v1.3-thesis` mark these states (`SUBMISSION_LINK.txt`).
+- Registration age check (`v1.4-thesis`, 2026-12-29): `FoodShareMobile/src/utils/age.ts` compares the full date of birth
+  (DD/MM/YYYY) with today's date instead of the fixed year 2026; 18 from the 18th birthday on, 29 February counts as 1 March in
+  non-leap years, invalid and future dates are rejected. App only: the backend stores `date_of_birth` without checking the age.
+- Tags `v1.0-thesis` to `v1.4-thesis` mark these states (`SUBMISSION_LINK.txt`).
 
 **Re-checked 2026-12-29:** TypeScript 0 errors in both frontends; lint mobile 15 errors / 57 warnings, admin 12 errors; Jest
 36/36 tests passed, `App.test.tsx` still fails to load. The backend suites and the database were not touched in this check.
+**Run for `v1.4-thesis` (2026-12-29):** Jest 65/65 (29 new in `age.test.ts`), `App.test.tsx` unchanged; TypeScript 0 / 0; mobile lint
+unchanged; gate `run_checks.py --all` 253 passed / 1 xfailed; writes 56/56.
 
 ## 5. Database and schema
 
@@ -291,5 +296,5 @@ This file stays canonical for status. The docs were checked against the code on 
 ## 11. Git state
 
 All fixes described here are committed on `main` (public GitHub repository); the thesis states are tagged `v1.0-thesis` to
-`v1.3-thesis`. `thesis_evidence/` is git-ignored and exists only on the developer machine. Never commit `.env`, `private_uploads/`, `app/static/uploads/`,
+`v1.4-thesis`. `thesis_evidence/` is git-ignored and exists only on the developer machine. Never commit `.env`, `private_uploads/`, `app/static/uploads/`,
 `firebase-service-account.json`, `db_before.txt`.

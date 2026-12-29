@@ -11,16 +11,19 @@ Source code repository (public):
 https://github.com/merictopal/FoodShareHungary_MericTopal
 
 Versions (Git tags):
-- v1.0-thesis: the code state described in the thesis
+- v1.0-thesis: the code state described in the main text of the thesis; the later fixes
+  (v1.1-thesis to v1.4-thesis) are described in Section 6.9 of the thesis
   https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.0-thesis
 - v1.1-thesis and v1.2-thesis: later fixes after an additional security and privacy review
   https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.1-thesis
   https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.2-thesis
 - v1.3-thesis: the remaining TypeScript errors of the mobile application fixed
   https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.3-thesis
+- v1.4-thesis: the registration age check uses today's full date
+  https://github.com/merictopal/FoodShareHungary_MericTopal/tree/v1.4-thesis
 - main branch: the latest version
-- Android APK (release of v1.3-thesis, emulator only, needs the local backend):
-  https://github.com/merictopal/FoodShareHungary_MericTopal/releases/tag/v1.3-thesis
+- Android APK (release of v1.4-thesis, emulator only, needs the local backend):
+  https://github.com/merictopal/FoodShareHungary_MericTopal/releases/tag/v1.4-thesis
 
 There is no live deployment. How to run the system from scratch is described in
 SETUP_INSTRUCTIONS.txt (short version) and in README.md (full version), both in the repository root.
