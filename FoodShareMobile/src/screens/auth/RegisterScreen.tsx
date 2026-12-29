@@ -26,7 +26,10 @@ import { Header } from '../../components/Header';
 import { LegalModal } from '../../components/LegalModal';
 import { TermsCheckbox } from '../../components/TermsCheckbox';
 import { isValidEmail, MIN_PASSWORD_LENGTH } from '../../utils/validation';
+import { isAtLeastAge } from '../../utils/age';
 import { apiErrorKey } from '../../utils/apiErrors';
+
+const MIN_REGISTRATION_AGE = 18;
 
 const RegisterScreen = ({ navigation }: any) => {
   const { register, login, isLoading, t } = useAuth();
@@ -84,18 +87,6 @@ const RegisterScreen = ({ navigation }: any) => {
     },
   ];
 
-  const validateAge = (dobStr: string) => {
-    const parts = dobStr.split('/');
-
-    if (parts.length !== 3) return false;
-
-    const year = parseInt(parts[2], 10);
-
-    if (2026 - year < 18) return false;
-
-    return true;
-  };
-
   const handleDobChange = (text: string) => {
     if (text.length < dob.length) {
       setDob(text);
@@ -139,7 +130,7 @@ const RegisterScreen = ({ navigation }: any) => {
     else if (!isValidEmail(email)) nextErrors.email = 'invalid_email';
 
     if (!dob) nextErrors.dob = 'field_required';
-    else if (!validateAge(dob)) nextErrors.dob = 'age_restriction_msg';
+    else if (!isAtLeastAge(dob, MIN_REGISTRATION_AGE)) nextErrors.dob = 'age_restriction_msg';
 
     if (displayRole === 'restaurant' && !address) {
       nextErrors.address = 'address_required';
