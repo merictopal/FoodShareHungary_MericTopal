@@ -31,8 +31,6 @@ A restaurant scans a student's claim QR code. The claim becomes `validated`, the
 ## Known limitations
 - `level` is assigned in Python after the locked increment. That's safe per claim, but it isn't a single SQL expression.
 - The duplicate `/api/leaderboard` route is pinned as `xfail` (`tests/smoke/test_smoke_api.py::test_no_duplicate_url_rules`).
-- The mobile verify alert shows "+10" regardless of points (PROJECT_STATE §7.12; not re-checked in code here).
-- `str(e)` leaks: a verify 500 ("Gamification error: …") and the served `GET /api/leaderboard` (`{error}`). The unreachable restaurant version returns `[]`.
 - Real data: Burger 30/2 and user 31 XP 75 have no validated claims behind them (PROJECT_STATE §5).
 
 ## Evidence

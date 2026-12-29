@@ -51,8 +51,8 @@ Restaurants publish offers (`free` or `discount`). Verified students reserve one
 - A restaurant can only list or cancel its own offers (the query filters on its own `restaurant_id`).
 
 ## Known limitations
-- Pickup times: `create_offer` never stores `pickup_start/pickup_end` (both stay NULL), so `Offer.to_dict()` always returns the hard-coded
-  Turkish fallback `pickup_window: "Gün Boyu"`. The image is attached by a separate upload after creation.
+- Pickup times: `create_offer` never stores `pickup_start/pickup_end` (both stay NULL), so `Offer.to_dict()` returns
+  `pickup_window: null`. The image is attached by a separate upload after creation.
 - Since Fix 2 (2026-10-07) offer input is validated (type, quantity ≥ 1, discount 0–100, title/description) and errors are generic.
 - Claims never expire. Pending claims keep the unit reserved indefinitely, also after the offer itself has expired.
 - The admin "meals claimed" count includes pending claims (see `admin.md`).

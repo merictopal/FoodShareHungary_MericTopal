@@ -1,9 +1,10 @@
 # FoodShare Hungary — Project State (canonical)
 
 Single source of truth for the current technical state, verified evidence and open issues.
-Last updated: **2026-10-08** (code audit F1–F13, §4b). Earlier: 2026-10-07 (final evidence after Fixes 1–11, §4a; open issues §7/§8 updated). Previous: 2026-09-30 (final test-data cleanup of DB + S3; fixes 19 notification inbox and 20 universal suspension, tested). Supersedes every report in
+Last updated: **2026-12-29** (outdated statements corrected against the code of `v1.3-thesis`; dated results left as recorded). Earlier: 2026-10-08 (code audit F1–F13, §4b); 2026-10-07 (final evidence after Fixes 1–11, §4a; open issues §7/§8 updated). Previous: 2026-09-30 (final test-data cleanup of DB + S3; fixes 19 notification inbox and 20 universal suspension, tested). Supersedes every report in
 `thesis_evidence/2026-09-29/archive/` wherever they differ. BSc Computer Science Engineering thesis project
-(supervisor feedback by Peter Novak drives the thesis revision; the thesis itself has **not** been edited yet).
+(supervisor: Peter Novak). The thesis text is **complete**; the final version was sent to the supervisor on 2026-12-28.
+It covers the hybrid recommendation upgrade (§4), the October audit (§4b) and the fixes up to `v1.3-thesis` (§4c).
 
 Status vocabulary (never mix): **IMPLEMENTED** = in code · **TESTED** = executed and observed · **DATABASE VERIFIED** ·
 **AWS VERIFIED** · **OBSERVED** · **NOT TESTED** · **NOT IMPLEMENTED** · **REQUIRES CONFIRMATION**.
@@ -14,7 +15,7 @@ Status vocabulary (never mix): **IMPLEMENTED** = in code · **TESTED** = execute
 
 | Part | Stack | Notes |
 |---|---|---|
-| `backend/` | Flask 3.0, SQLAlchemy 2.0, PostgreSQL 16.11 + PostGIS 3.6.1, PyJWT, Flask-Limiter, boto3, firebase-admin, google-auth, pandas/scikit-learn | one instance on port 5000; global limit 50 req/h per IP, auth blueprint 5/min (in-memory) |
+| `backend/` | Flask 3.1, SQLAlchemy 2.0, PostgreSQL 16.11 + PostGIS 3.6.1, PyJWT, Flask-Limiter, boto3, firebase-admin, google-auth, pandas/scikit-learn | one instance on port 5000; default limits 200/day and 50/h (per account with a valid access token, otherwise per IP), 5/min per IP on credential endpoints (in-memory) |
 | `FoodShareMobile/` | React Native 0.83.4, React 19.2, TypeScript | `API_URL=http://10.0.2.2:5000/api` (Android emulator) |
 | `admin-dashboard/` | React 19 + Vite + Tailwind | API `http://127.0.0.1:5000/api`, dev server `localhost:5173` |
 | Storage | AWS S3 `foodshare-hungary-storage` (eu-north-1) | local private fallback `backend/private_uploads/` when AWS keys are absent |
@@ -82,7 +83,7 @@ popularity baseline MRR **0.307** (Hit@1 0, Hit@2 1). Caveat: hand-built cluster
 implementation works as designed, not superiority in real use. Before the ordering fix the returned order scored MRR 0.627.
 Real DB: 0 validated claims from real users → everyone gets the cold-start fallback (newest offers).
 
-**Hybrid recommendation upgrade (2026-10-08, IMPLEMENTED and TESTED; thesis NOT yet updated):** CF kept as one signal in a
+**Hybrid recommendation upgrade (2026-10-08, IMPLEMENTED and TESTED; thesis text complete since 2026-12-28):** CF kept as one signal in a
 deterministic weighted score (CF 0.35, own restaurant affinity 0.15, proximity 0.20, popularity 0.15, freshness 0.10, value 0.05,
 all normalised to [0,1], unavailable signals dropped) + one-offer-per-restaurant re-ranking; cold start = proximity/popularity/
 freshness/value. Same synthetic LOO (`thesis_evidence/2026-10-08/scripts/t08_reco_hybrid.py`, weights not tuned): MRR old CF 0.667,
@@ -117,10 +118,10 @@ Jest 1 suite fails (Firebase ESM, pre-existing) · `tsc` mobile 17 / admin 1 err
 tokens injected into the debug app's AsyncStorage (correctly signed, expired); synthetic TEST PNG for documents; admin dashboard in a
 browser; read-only SQL before/after each block; S3 checked with HEAD requests (no document content downloaded).
 
-## 4a. Final evidence after Fixes 1–11 (2026-10-07) — current final state
+## 4a. Final evidence after Fixes 1–11 (2026-10-07; later changes in §4b and §4c)
 
 Second fix round (numbered 1–11, separate from fixes 1–20 in §3). Results as reported by the final regression audit of
-2026-10-07. Raw result files for this round are **not** stored under `thesis_evidence/` (only `2026-09-29/` and `2026-09-30/` exist).
+2026-10-07. Raw result files for this round are **not** stored under `thesis_evidence/` (the folders are `2026-09-29/`, `2026-09-30/` and `2026-10-08/`).
 
 **Quality and regression results (TESTED):**
 
@@ -159,7 +160,7 @@ cleaned and the DB returned to its baseline.
 - NOT IMPLEMENTED: automatic expiry of pending claims.
 - Formal GDPR compliance: **not claimed** (GDPR is a design consideration only).
 
-## 4b. Code audit 2026-10-08 (F1–F13, IMPLEMENTED and TESTED; thesis NOT updated)
+## 4b. Code audit 2026-10-08 (F1–F13, IMPLEMENTED and TESTED; thesis text complete since 2026-12-28)
 
 Findings and evidence: `thesis_evidence/2026-10-08/AUDIT_FINDINGS_PRE_FIX.md` (before) and `AUDIT_REPORT_FINAL.md` (after).
 - F1 new students are always stored as `student` (app registration sent the legacy `user`); old `user` rows unchanged and still valid.
@@ -177,12 +178,25 @@ Results: gate `run_checks.py --all` 240 passed / 1 xfailed, TS at baseline (admi
 (`App.test.tsx` still fails, pre-existing Firebase ESM). Emulator regression after fixes passed (see the report). Test data removed;
 DB back to users 4 · restaurant_profiles 1 · offers 6 · claims 2 · leaderboard 1 · notifications 12 · audit_logs 138.
 
+## 4c. Changes after the audit (2026-10-18 to 2026-12-21, from the git history)
+
+- Consent: e-mail registration requires `terms_accepted: true` (400 otherwise) and stores `users.terms_accepted_at`; a first
+  Google sign-in without consent gets 409 `terms_required` and creates no account.
+- JWTs without an `exp` claim are rejected. Flask 3.1.3, Werkzeug 3.1.9, Flask-Cors 6.0.1, PyJWT 2.15.0, axios 1.20.0.
+- All TypeScript errors fixed (admin 2026-11-22, mobile 2026-12-21); baseline 0 / 0 (`scripts/tsc-baseline.json`).
+- Tags `v1.0-thesis` to `v1.3-thesis` mark these states (`SUBMISSION_LINK.txt`).
+
+**Re-checked 2026-12-29:** TypeScript 0 errors in both frontends; lint mobile 15 errors / 57 warnings, admin 12 errors; Jest
+36/36 tests passed, `App.test.tsx` still fails to load. The backend suites and the database were not touched in this check.
+
 ## 5. Database and schema
 
 Migrations applied 2026-09-29 (`backend/migrations/`):
 - `2026-09-29_leaderboard_unique_restaurant.sql` → `leaderboard_restaurant_id_key UNIQUE (restaurant_id)`
 - `2026-09-29_restaurant_geom_backfill_index.sql` → `geom` from stored lat/lng + GiST `idx_restaurant_profiles_geom`
 - `2026-09-29_claims_unique_user_offer.sql` → `claims_user_offer_key UNIQUE (user_id, offer_id)` (after approved cleanup)
+Added later: `2026-10-02_users_password_reset.sql` (`reset_code_hash`, `reset_code_expires_at`, `reset_code_attempts`) and
+`2026-11-22_users_terms_accepted.sql` (`terms_accepted_at`).
 Model-only (column already existed): `users.document_type`.
 
 **Real data (DATABASE VERIFIED after cleanup):** users 27 admin · 29 user · 31 student (verified, XP 75) · 32 restaurant; restaurant 11
@@ -219,16 +233,16 @@ The orphan deletion REQUIRES CONFIRMATION. The regression test orphan `id_docume
 6. Existing restaurants keep placeholder coordinates until the owner sets a location; mobile registration sends no coordinates.
 7. Admin header "Welcome, Super Admin" hard-coded.
 8. ~~Still-valid access token of a deleted user → 404 (not 401)~~ — fixed 2026-10-07 (Fix 8): protected routes answer 401, the app's refresh then fails (404) and it returns to login.
-9. UX: after a failed mobile login the fields are cleared (screen remounts while `isLoading`); LOG IN with empty fields is silent.
-10. ~~Forgot-password code never stored; no reset endpoint~~ — `POST /api/auth/reset-password` exists (IMPLEMENTED, code-checked 2026-10-07); its test evidence is not recorded in this file.
-11. ~~`requirements.txt` incomplete~~ — fixed 2026-10-18 (missing packages added, `SQLAlchemy==2.0.43` pinned; clean venv verified, see README §8.7); Jest not configured for Firebase; TS baseline errors (mobile 14, admin 1); one known bug pinned as `xfail` in `backend/tests` (duplicate `/api/leaderboard`).
+9. ~~UX: after a failed mobile login the fields are cleared; LOG IN with empty fields is silent~~ — fixed: the navigator no longer unmounts the login screen while loading, and empty/invalid fields show an inline error (IMPLEMENTED, code-checked 2026-12-29).
+10. ~~Forgot-password code never stored; no reset endpoint~~ — `POST /api/auth/reset-password` exists; the code is stored as a hash, valid 15 minutes, single use, at most 5 wrong attempts. Tests: `tests/writes/test_account_flows.py`, `tests/edge/test_edge_account.py`; real e-mail delivery checked manually by the author (`thesis_evidence/2026-10-08/final_closure_summary.md`).
+11. ~~`requirements.txt` incomplete~~ — fixed 2026-10-18 (missing packages added, `SQLAlchemy==2.0.43` pinned; clean venv verified, see README §8.7); Jest not configured for Firebase; ~~TS baseline errors~~ (0 in both frontends since 2026-12-21); one known bug pinned as `xfail` in `backend/tests` (duplicate `/api/leaderboard`).
 12. ~~Mobile verify alert shows "+10" regardless of points~~ (fixed 2026-10-07, Fix 8: shows the backend message); admin "meals claimed" counts pending claims (open).
 13. Suspension (fix 20): there is no "unsuspend" action; suspending overwrites the previous status (verified/unverified is lost); an open mobile
     session gets 403s until its access token expires (≤15 min), then the refresh fails with 403 and the app returns to login. Admins can't be suspended (by design).
 14. Inbox (fix 19): restaurants get push only (no stored rows); student roles see item 3; there's no per-item read state
     (all marked read on opening) and no pagination beyond 50. Notification rows are inserted with the DB's `CURRENT_TIMESTAMP` (DB server time zone,
     OBSERVED 15:09) while other tables store `utcnow()` (12:09 for the same moment). The app shows the notification time as stored (pre-existing, not changed).
-15. Admin approve/reject/suspend/cancel write no audit rows. The 22 `str(e)` paths listed in `docs/thesis.md`: a grep on 2026-10-07 found no client-facing `str(e)` in `backend/app`, and API errors are JSON (§4a); REQUIRES CONFIRMATION before claiming every path is sanitised.
+15. Admin approve/reject/suspend/cancel write no audit rows. ~~22 `str(e)` paths reach clients~~ — fixed: every `str(e)` in `backend/app` is only printed to the server log (code-checked 2026-12-29).
 16. `test_api.py` creates a real test user on every run.
 17. Pending claims never expire (NOT IMPLEMENTED); offers expire the same day (§4a). Deferred: notification localization, Google Sign-In button language, default app language.
 
@@ -238,7 +252,7 @@ iOS · physical Android device · mobile image-picker screens (SECURITY → UPLO
 `restaurant_profiles/` (no objects) · refresh failure caused by a network error · real-device GPS (incl. late GPS fix) ·
 real Google Maps tiles without an API key · production deployment / real users / load.
 
-## 9. Thesis revision guidance (not yet applied to the thesis)
+## 9. Thesis revision guidance (kept for reference; the thesis text is complete since 2026-12-28)
 
 - Chapter 6: separate automated tests (2 pytest API tests) from manual/API tests; state the environment (§1); use representative
   cases with inputs, expected, observed, HTTP status and DB effect (final regression table).
@@ -272,10 +286,10 @@ real Google Maps tiles without an API key · production deployment / real users 
 Short per-domain notes for future sessions: files, workflow, rules, limitations, evidence and thesis sections. Read the one you need instead of the code:
 `auth.md` · `claims.md` · `qr.md` · `documents.md` · `location.md` · `recommendations.md` · `notifications.md` · `admin.md` · `testing.md`.
 **`thesis.md`** is the thesis fact sheet: what's implemented, what was tested, what must NOT be claimed, key numbers and evidence files. Check it before writing thesis text.
-This file stays canonical for status. The docs record code facts as of 2026-09-30.
+This file stays canonical for status. The docs were checked against the code on 2026-12-29.
 
 ## 11. Git state
 
-Nothing committed on 2026-09-29. Uncommitted: the author's UI redesign (18 mobile files), the fixes in §3, `backend/migrations/`,
-development-tooling configuration, `PROJECT_STATE.md`, `thesis_evidence/`. Never commit `.env`, `private_uploads/`, `app/static/uploads/`,
+All fixes described here are committed on `main` (public GitHub repository); the thesis states are tagged `v1.0-thesis` to
+`v1.3-thesis`. `thesis_evidence/` is git-ignored and exists only on the developer machine. Never commit `.env`, `private_uploads/`, `app/static/uploads/`,
 `firebase-service-account.json`, `db_before.txt`.

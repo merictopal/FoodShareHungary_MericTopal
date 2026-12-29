@@ -11,7 +11,7 @@ candidate generation -> scoring -> re-ranking (upgrade of 2026-10-08; before it,
 - `backend/app/routes/student_routes.py`: `GET /api/recommendations/<user_id>?lat&lng` (token_required; own id or admin)
 - Mobile: `FoodShareMobile/src/screens/student/home/HomeScreen.tsx`, `RecommendedCard.tsx` (unchanged; ignore the new fields)
 - Evaluation: `thesis_evidence/2026-10-08/scripts/t08_reco_hybrid.py`, `reco_hybrid_results.json` (old: `2026-09-29/scripts/t07_reco.py`)
-- Tests: `backend/tests/edge/test_edge_recommendation_scoring.py` (gate), `backend/tests/writes/test_recommendation_claim_filter.py`
+- Tests: `backend/tests/edge/test_edge_recommendation_scoring.py` (14 tests; no `edge` marker, so the gate does not select them: run the file directly), `backend/tests/writes/test_recommendation_claim_filter.py`
 
 ## Workflow
 1. **Signals from validated claims** (one query of (user, restaurant) pairs): CF scores (unchanged user-based cosine CF over a
@@ -37,7 +37,7 @@ candidate generation -> scoring -> re-ranking (upgrade of 2026-10-08; before it,
    the route adds `distance`, `lat`/`lng`, `is_recommended: true` as before.
 
 ## Decisions
-- The ordering fix (fix 9): SQL `IN (…)` loses the rank, so results are re-sorted by the CF rank in Python.
+- The ordering fix (fix 9): SQL `IN (…)` loses the rank, so results were re-sorted by the CF rank in Python; since the hybrid upgrade the final order is the score order (step 5).
 
 ## Claimed offers (Fix 7 – 2026-10-07)
 - Both paths (collaborative filtering candidates and the cold-start fallback) exclude offers the target user already holds a
@@ -46,7 +46,6 @@ candidate generation -> scoring -> re-ranking (upgrade of 2026-10-08; before it,
   The fallback applies it before `LIMIT`, so claimed offers are replaced rather than shrinking the list. `/offers` is unchanged.
 
 ## Known limitations
-- `<user_id>` has no `<int:>` converter, so `abc` → 500 leaking `str(e)` (pinned `xfail`).
 - Real DB has 0 validated claims from real users, so everyone gets the fallback.
 - Distance is computed in Python, not PostGIS (see `location.md`).
 - Weights are design choices, not fitted (no real interaction data to fit them on). Expiry proximity is not a signal:

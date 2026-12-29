@@ -1,14 +1,16 @@
 # Auth (JWT, roles, sessions)
 
-Short technical reference. Canonical status: `PROJECT_STATE.md`. Checked against the code on 2026-09-30.
+Short technical reference. Canonical status: `PROJECT_STATE.md`. Checked against the code on 2026-12-29.
 
 ## Purpose
 Registration (email or Google), login, dual-token JWT sessions, and role/ownership checks for every protected route.
 
 ## Files
 - `backend/app/services/auth_service.py`: `AuthService.register_user`, `login_user`, `refresh_access_token`, `google_login`,
-  `update_profile`, `update_fcm_token`, `send_forgot_password_email`, `log_audit`, `parse_coordinates`
-- `backend/app/routes/auth_routes.py`: `/api/auth/{register,login,refresh,update,fcm-token,me/<int:id>,google,forgot-password}`
+  `update_profile`, `update_fcm_token`, `clear_fcm_token`, `send_forgot_password_email`, `reset_password`, `reapply_restaurant`,
+  `delete_account`, `log_audit`, `parse_coordinates`
+- `backend/app/routes/auth_routes.py`: `/api/auth/{register,login,refresh,update,fcm-token (POST, DELETE),me/<int:id>,google,forgot-password,
+  reset-password,restaurant/reapply,account (DELETE)}`
 - `backend/app/utils/decorators.py`: `is_account_suspended(user)` (single definition of the account lock), `role_required` and the wrappers `admin_required`, `restaurant_required`,
   `student_required` (student + user) and `token_required` (any role)
 - `backend/config.py`, `backend/app/__init__.py`: `JWT_SECRET_KEY` (startup refuses without it), limiter, CORS, JSON 404/429/500 handlers
@@ -21,15 +23,15 @@ Registration (email or Google), login, dual-token JWT sessions, and role/ownersh
 2. `role_required` does the following, in order:
    - requires a Bearer token, else 401
    - rejects refresh tokens (401)
-   - reloads the user from the DB; a missing user gets **404**
+   - reloads the user from the DB; a missing user gets **401**
    - blocks a **suspended** non-admin account (403 `Account Suspended`)
    - checks the role from the DB, never from the token claim (403)
    - blocks a restaurant whose status is not `verified` (403)
    - sets `g.user`
 3. Clients refresh once on a 401. Parallel 401s wait in a queue. A permanent refresh failure (400/401/403/404) clears storage
-   and returns to login. Public auth URLs (login/register/google/forgot) never trigger a refresh.
+   and returns to login. Public auth URLs (login/register/google/forgot/reset/reapply) never trigger a refresh.
 4. `google`: verifies the Google ID token (audience = `GOOGLE_WEB_CLIENT_ID`; refused with 503 if unset), requires `email_verified is True`
-   (401 otherwise), creates a `student` (`unverified`) account on first login, applies the same `account_block` rule as password login
+   (401 otherwise), creates a `student` (`unverified`) account on first login if `terms_accepted` is `true` (otherwise 409 `terms_required`), applies the same `account_block` rule as password login
    to existing accounts, and issues the same token pair.
 
 ## Tables
@@ -39,8 +41,10 @@ Registration (email or Google), login, dual-token JWT sessions, and role/ownersh
 - Self-registration is limited to roles `student`, `user` and `restaurant` (→ 400 otherwise); `user` is stored as `student` (since 2026-10-08,
   so app and Google sign-ups get the same role; old `user` rows keep working via `STUDENT_ROLES`). Restaurants start `pending`; everyone else starts `unverified`.
 - Identity comes from `g.user.id`. Routes that take a `user_id` compare it with `g.user.id` unless the caller is an admin (IDOR).
-- Rate limits are in-memory: `200/day` and `50/hour` per IP globally, and `5/minute` on the whole auth blueprint.
-- Audit actions: `REGISTER_*`, `LOGIN_SUCCESS/FAILED/DENIED`, `LOGIN_GOOGLE_SUCCESS`, `TOKEN_REFRESHED`, `FCM_TOKEN_LINKED`, `PROFILE_UPDATED`, `PASSWORD_RESET_REQUESTED`.
+- Rate limits are in-memory: `200/day` and `50/hour` by default (per account with a valid access token, otherwise per IP;
+  `/refresh` per account), `5/minute` per IP on the credential routes and `5/minute` per account on `/update`.
+- Audit actions: `REGISTER_*`, `LOGIN_SUCCESS/FAILED/DENIED`, `LOGIN_GOOGLE_SUCCESS`, `TOKEN_REFRESHED`, `FCM_TOKEN_LINKED/UNLINKED`, `PROFILE_UPDATED`,
+  `PASSWORD_RESET_REQUESTED/EMAIL_FAILED/FAILED/SUCCESS`, `RESTAURANT_REAPPLIED`, `ACCOUNT_DELETED`.
 
 ## Account suspension (fix 20, 2026-09-30)
 - `is_account_suspended(user)` = `verification_status == 'suspended' and role != 'admin'`. It's enforced in four places:
@@ -49,7 +53,7 @@ Registration (email or Google), login, dual-token JWT sessions, and role/ownersh
   - `refresh_access_token`: 403, so no new access tokens
   - `role_required`: already-issued access tokens → 403
 - Applies to students, users and restaurants. Admins are exempt, and `POST /api/admin/suspend` refuses admin targets (400), so no admin can be locked out.
-- Mobile: the login alert shows the backend message. An already-open session gets 403s until the access token expires (≤15 min); then the refresh
+- Mobile: the login alert shows a translated message chosen by the backend's error title. An already-open session gets 403s until the access token expires (≤15 min); then the refresh
   gets 403 and `isPermanentRefreshFailure` returns the app to login.
 - No unsuspend action. Suspending overwrites the previous status (the approve endpoint only serves the pending list).
 
@@ -60,16 +64,11 @@ Registration (email or Google), login, dual-token JWT sessions, and role/ownersh
 
 ## Known limitations
 - No server-side revocation or logout endpoint. Copied tokens stay valid until they expire.
-- The FCM token is not cleared on logout (see `notifications.md`).
-- A still-valid access token for a deleted user returns 404, not 401.
-- `PUT /api/auth/update`: an email change to an address that's already used has no pre-check. The unique constraint fails on commit and
-  the result is a generic 500 "System error." instead of a 409. A password change doesn't require the old password.
-- Forgot password e-mails a 6-digit code that is never stored, and there is no reset endpoint. Information disclosure: an unknown email returns
-  200 (anti-enumeration), but a registered email returns 500 when SMTP fails or isn't configured. The response therefore reveals whether an account exists.
-- Error shape: `role_required` returns `{error, message}` with no `"success": false`, unlike the project's API error contract `{"success": false, "error", "message"}` (only the new
-  `Account Suspended` response includes it). `config.SECRET_KEY`
+- FCM token cleanup on logout is best effort (see `notifications.md`).
+- Error shape: `role_required` returns `{error, message}` with no `"success": false`, unlike the project's API error contract `{"success": false, "error", "message"}` (only the missing-account and
+  account-block responses include it). `config.SECRET_KEY`
   has a hard-coded fallback (not used for JWT). `JWT_EXPIRATION_HOURS=24` is unused (the real lifetimes are hard-coded in `auth_service.py`).
-- Auth service/routes don't leak `str(e)` (errors are only printed). For the leak locations in other areas, see `thesis.md` → limitations.
+- Auth service/routes don't leak `str(e)` (errors are only printed). The same holds for the rest of `backend/app`.
 
 ## Evidence
 Fixes 1, 2, 6, 8, 10 and 11 in `PROJECT_STATE.md` §3. Tests: `backend/tests/edge/test_edge_auth.py` (malformed, expired, wrong-secret and
@@ -78,10 +77,15 @@ Fix 20 live test (2026-09-30), TESTED + DATABASE VERIFIED:
 - suspended student, user and restaurant: login 403 ×3, old access token 403 ×3, old refresh token 403 ×3
 - active accounts 200; admin 27 is usable, and suspending an admin → 400
 - mobile alert `s01_suspended_user_login.png`
-Google-login suspension path: IMPLEMENTED, NOT TESTED (it needs a real Google account).
+Google-login suspension path: covered with a mocked Google token (`tests/writes/test_audit_fix_flows.py`, restaurant account); NOT TESTED with a real Google account.
 
 ## Thesis
 Chapters 7–10: token refresh and session design, RBAC/IDOR, no revocation (PROJECT_STATE §9).
+
+## Password reset (IMPLEMENTED)
+- `forgot-password` stores only a hash of the 6-digit code (15 minutes) and e-mails the code. `reset-password` {email, code, new_password}
+  checks it and sets the new password; the code is wiped after success, expiry or 5 wrong attempts. Unknown e-mail and wrong or expired code get the same 400 answer.
+- Tests: `tests/writes/test_account_flows.py` (forgot → reset → login, expired code, too many attempts), `tests/edge/test_edge_account.py`.
 
 ## Audit fixes 2026-10-08 (IMPLEMENTED, TESTED)
 - One access rule `account_block(user)` (`utils/decorators.py`) for password login, Google login, refresh and `role_required`:

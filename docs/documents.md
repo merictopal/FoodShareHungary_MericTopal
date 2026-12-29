@@ -9,7 +9,7 @@ holds public images (offers, restaurant profiles, avatars).
 ## Files
 - `backend/app/services/storage_service.py`: `StorageService.upload_file(file, folder, private)`, `get_document_access_url`,
   `resolve_private_document`, `delete_document`, `_delete_local`; constants `DOC_URL_TTL_SECONDS=300`, `DOCUMENT_FOLDERS`, `LOCAL_PRIVATE_PREFIX`
-- `backend/app/routes/upload_routes.py`: `/api/upload/{user-document, student-id, user-avatar}` (token_required, own account),
+- `backend/app/routes/upload_routes.py`: `/api/upload/{user-document, student-id}` (student_required, own account), `user-avatar` (token_required, own account),
   `/api/upload/{offer-image, restaurant-profile}` (restaurant_required plus an ownership check)
 - `backend/app/routes/admin_routes.py`: `GET /api/admin/pending` (issues the access links), `GET /api/admin/document-file/<token>`, `POST /api/admin/reject`
 
@@ -29,14 +29,15 @@ holds public images (offers, restaurant profiles, avatars).
 
 ## Rules
 - Documents are private (`id_documents/`, `student_ids/`). Public prefixes: `offer_images/`, `restaurant_profiles/`, `avatars/` only (bucket policy).
+- Every upload is validated: JPEG, PNG or WebP by file signature (400 otherwise); max 5 MB for public images and 10 MB for documents (413 above);
+  `MAX_CONTENT_LENGTH` is 11 MB. The stored extension and content type come from the detected type, not from the client.
 - `/document-file/<token>` has no JWT on purpose: the signed, expiring token is the credential.
 - AWS changes and deleting the historical orphans need the user's explicit approval (project rule).
 
 ## Known limitations
-- Re-uploading leaves the previous file in storage. This is where the 13 orphans in `id_documents/` came from.
-- No file type or size validation. The content type is taken from the client, and there's no `MAX_CONTENT_LENGTH`.
-- `str(e)` leaks: when `upload_file` fails, its `message` is `str(e)`, and all 5 upload routes return it with status 500. `/user-document`
-  also returns `{error: str(e)}` from its own `except`. That route uses `{error}` bodies rather than the standard `{success, error, message}` shape.
+- Re-uploading leaves the previous file in storage. This is where the 13 orphans in `id_documents/` came from (count of 2026-09-30).
+- Validation checks the file signature and the size only; images are not decoded or scanned.
+- `/user-document` uses `{error}` bodies rather than the standard `{success, error, message}` shape (except for the file-validation errors).
 - `to_dict()` returns the raw `id_document_url` to the owner (not usable anonymously because S3 returns 403).
 - Mobile image-picker upload screens: NOT TESTED.
 

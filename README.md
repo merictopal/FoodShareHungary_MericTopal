@@ -80,7 +80,7 @@ or on physical Android devices. The current technical state and recorded test ev
 | Component | Folder | Stack (from the repository) |
 |---|---|---|
 | Mobile app | `FoodShareMobile/` | React Native 0.83.4 (bare CLI project), React 19.2.0, TypeScript, React Navigation 7, axios, react-native-maps, react-native-vision-camera (QR scanning), @react-native-firebase (messaging), @react-native-google-signin, react-native-dotenv |
-| REST API | `backend/` | Python, Flask 3.0, Flask-SQLAlchemy / SQLAlchemy 2.0, GeoAlchemy2, PyJWT (HS256), Flask-Limiter, Flask-Cors, boto3, firebase-admin, google-auth, pandas + scikit-learn (recommendations) |
+| REST API | `backend/` | Python, Flask 3.1, Flask-SQLAlchemy / SQLAlchemy 2.0, GeoAlchemy2, PyJWT (HS256), Flask-Limiter, Flask-Cors, boto3, firebase-admin, google-auth, pandas + scikit-learn (recommendations) |
 | Database | — | PostgreSQL with the PostGIS extension (restaurant location stored as `geom`, SRID 4326, plus `lat`/`lng`) |
 | Admin dashboard | `admin-dashboard/` | React 19, Vite 8, Tailwind CSS 3, TypeScript, recharts, react-router |
 
@@ -472,7 +472,7 @@ python scripts/run_checks.py --all    # everything
 ```
 
 Runs `pytest -m "smoke or edge"` in `backend/` and a TypeScript *ratchet*: the number of `tsc` errors per frontend
-must not exceed `scripts/tsc-baseline.json` (admin 0, mobile 14). Requires `npx` on `PATH`.
+must not exceed `scripts/tsc-baseline.json` (admin 0, mobile 0). Requires `npx` on `PATH`.
 Exit code 0 = green, 1 = a check failed, 2 = a check could not run.
 
 ### 8.2 Backend smoke and edge tests (read-only)
@@ -485,9 +485,8 @@ python -m pytest -m "smoke or edge"
 In-process Flask test client, tokens are minted locally (no login calls), the limiter is disabled. The tests **only
 read** the database. Several tests pick existing rows (a `student`, an `admin`, a verified `restaurant`, a legacy
 `user`) and are **skipped** if such a row does not exist, so on an empty database create the accounts from section 5
-first. The `student` fixture is the `role='student'` account with the lowest id; it must be **verified**, otherwise the
-4 cases of `test_claim_rejects_non_numeric_offer_id` fail (the claim is refused with 403 before the id is checked;
-observed during verification). One test is an intentional strict `xfail` pinning a known bug (`GET /api/leaderboard` is registered twice).
+first. The `student` fixture is the **verified** account with the lowest id among the roles `student` and `user`; without
+one, the tests that use it are skipped. One test is an intentional strict `xfail` pinning a known bug (`GET /api/leaderboard` is registered twice).
 
 ### 8.3 Backend write tests (opt-in, modify the database)
 
@@ -539,6 +538,18 @@ npx vite build         # bundle without type check
 
 ### 8.7 Results observed while verifying this README (2026-10-18)
 
+**Re-checked on 2026-12-29** (developer checkout, code identical to `v1.3-thesis`). These values replace the ones in the
+2026-10-18 table below:
+
+| Check | Result |
+|---|---|
+| Mobile TypeScript / lint | **0 errors** / **15 errors, 57 warnings** |
+| Admin TypeScript / lint | **0 errors** / **12 errors** |
+| Admin production bundle (`vite build`) | succeeds |
+| Mobile Jest | 3 suites / 36 tests passed; `__tests__/App.test.tsx` still fails (Firebase ESM, see below) |
+
+The backend suites were not run in this re-check. The table below is the unchanged record of 2026-10-18.
+
 Verification simulated a fresh clone: a throwaway copy containing **only the files that are committed** (no `.env`,
 no `node_modules`, no `venv`, no Firebase files), set up by following sections 4 and 5 – new virtual environment
 (`pip install -r requirements.txt` + pytest), `.env` copied from `.env.example`, a **new, isolated database** created
@@ -571,24 +582,6 @@ Not verifiable on the verification machine: a computer without the toolchain alr
 PostgreSQL/PostGIS, JDK and Android SDK were present), PowerShell's default execution policy, and the behaviour with
 real AWS, SMTP, Google Sign-In, Google Maps and Firebase credentials.
 
----|---|
-| Backend smoke + edge | 239 passed, 1 skipped (no legacy `user` account), 1 xfailed (known bug) |
-| Backend write tests | 53 passed |
-| `test_api.py` (live backend on 127.0.0.1:5000) | 2 passed |
-| Quality gate `run_checks.py --all` (developer database, read-only) | PASS: backend 240 passed / 1 xfailed; admin `tsc` 1 error (= baseline); mobile `tsc` 14 errors (= baseline) |
-| Admin `npm ci` (clean copy, no `node_modules`) | succeeds |
-| Mobile `npm ci` (clean copy) | **fails with `ERESOLVE`**; `npm ci --legacy-peer-deps` succeeds (see 4.4) |
-| Mobile Jest | 3 suites / 31 tests passed; **`__tests__/App.test.tsx` fails** (pre-existing: Jest is not configured for the ESM Firebase modules) |
-| Mobile TypeScript | **14 errors** (unchanged baseline) |
-| Admin TypeScript | **1 error** (unchanged baseline) |
-| Mobile lint | **14 errors, 57 warnings** |
-| Admin lint | **12 errors** |
-| Admin `npm run build` | **fails** (TypeScript error); `npx vite build` succeeds |
-| Mobile release JS bundle (`npx react-native bundle --platform android --dev false ...`) | succeeds |
-| Android debug build (`gradlew assembleDebug` in `FoodShareMobile/android`) | BUILD SUCCESSFUL (developer machine, with local `google-services.json` and `.env`) |
-| Admin dashboard dev server + login against the backend | works (opened in a browser) |
-| `npx react-native run-android` on the emulator | **not re-run** for this README; emulator testing is recorded in `PROJECT_STATE.md` |
-
 ---
 
 ## 9. Known limitations
@@ -606,8 +599,8 @@ Confirmed in the code / `PROJECT_STATE.md` at the time of writing:
 - Rate limits are in memory (reset on restart; not shared between processes).
 - Push/inbox notification texts are not translated (the app UI is available in English, Hungarian and Turkish).
 - `GET /api/leaderboard` is registered twice; the restaurant variant is unreachable (pinned by an `xfail` test).
-- Existing tooling failures listed in 8.7: TypeScript errors (mobile 14; admin fixed 2026-11-22), lint errors,
-  failing `App.test.tsx` (the admin `npm run build` failure was fixed on 2026-11-22).
+- Existing tooling failures (see 8.7): lint errors (mobile 15, admin 12) and the failing `App.test.tsx`. The TypeScript
+  errors are fixed (admin 2026-11-22, mobile 2026-12-21).
 
 The full list of open issues is in [`PROJECT_STATE.md`](PROJECT_STATE.md) §7–§8.
 

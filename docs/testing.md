@@ -6,11 +6,13 @@ How behaviour is verified, and where the thesis evidence lives. Status vocabular
 ## Automated
 - `backend/tests/` (pytest, `pytest.ini`: `testpaths = tests`, `--strict-markers`, `xfail_strict = true`):
   - `smoke/test_smoke_api.py`: boot, JSON 404, public offers/leaderboard shape, distance order, anonymous → 401, own profile, admin stats
+  - `edge/`: 12 `test_edge_*.py` files; the two basic ones are:
   - `edge/test_edge_auth.py`: token abuse, role claim not trusted, admin/restaurant route isolation, IDOR
   - `edge/test_edge_inputs.py`: coordinate boundaries, non-int ids, missing user
   - `conftest.py`: in-process Flask client, limiter disabled, `PROPAGATE_EXCEPTIONS=False`, `mint_token` (local JWT),
     fixtures `student`/`admin`/`verified_restaurant`/`other_user_id` taken from **existing** DB rows (read-only)
-- Pinned known bugs (`xfail` strict): duplicate `/api/leaderboard`, `/api/offers?lat=abc` → 500, `/api/recommendations/abc` → 500.
+  - `writes/` (56 tests, opt-in with `FS_ALLOW_WRITES=1`, not part of the gate): create and remove their own test rows
+- Pinned known bug (`xfail` strict): duplicate `/api/leaderboard`.
 - `backend/test_api.py`: a **live-server API test script**, not part of the pytest-collected suite.
   - It has 2 pytest-style functions (`test_bot_can_register`, `test_bot_can_login`) that call `http://127.0.0.1:5000/api/auth` with `requests`,
     so a backend must already be running.
@@ -20,8 +22,8 @@ How behaviour is verified, and where the thesis evidence lives. Status vocabular
     API tests against a running server, not as an in-process unit/pytest suite.
 - The rules for the test suites are in the `conftest.py` docstring (in-process, read-only, locally minted tokens).
 - Gate: `python scripts/run_checks.py` runs backend `pytest -m "smoke or edge"` plus the TS ratchet (`tsc`; baseline in
-  `scripts/tsc-baseline.json`; admin 1, mobile 17 at that time). A local pre-push hook can run it.
-- Jest: 1 suite fails (Firebase ESM, pre-existing). Mobile release JS bundle builds.
+  `scripts/tsc-baseline.json`; 0 for both frontends since 2026-12-21). A local pre-push hook can run it.
+- Jest: 3 suites / 36 tests pass, `App.test.tsx` fails to load (Firebase ESM, pre-existing; run 2026-12-29). Mobile release JS bundle builds.
 
 - Gate result 2026-09-30, after fixes 19–20: backend 78 passed / 5 xfailed; TypeScript errors at baseline (admin 1, mobile 17).
   New tests:
@@ -49,10 +51,10 @@ How behaviour is verified, and where the thesis evidence lives. Status vocabular
 ## Test data
 - Emails `*@fs-test.local`, titles prefixed `[TEST]`. Cleanup: `thesis_evidence/2026-09-29/cleanup_test_data.py` (dry run by default, `--apply` asserts
   the protected real records). Final cleanup applied on 2026-09-30, so the DB now holds only real records (PROJECT_STATE §5).
-- The `student` fixture needs a real `role='student'` row (currently user 31); `verified_restaurant` → 32.
+- The `student` fixture needs a verified `student` or `user` row; `verified_restaurant` → 32.
 
 ## NOT TESTED
-iOS · physical Android · mobile image-picker screens · refresh failure caused by a network error · password reset · production/load.
+iOS · physical Android · mobile image-picker screens · refresh failure caused by a network error · production/load.
 
 ## Thesis
 Chapter 6: keep the automated tests (the 2 `test_api.py` tests; the smoke/edge suites were added afterwards) separate from the manual/API regression.

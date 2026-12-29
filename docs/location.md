@@ -20,7 +20,7 @@ Store restaurant coordinates, keep a PostGIS point in sync with them, and sort o
 - `/api/offers`: active offers (`claimable_offer_conditions()`), ordered by spherical distance when the request carries `lat`+`lng`; without them (position unknown) `distance` is `null` and the order is newest first. There is no server-side default position (the former Istanbul default was removed 2026-10-08, audit F10).
 
 ## Rules
-- Never write `geom` directly; it is derived from `lat`/`lng` by a model event. A PUT with invalid coordinates → 400.
+- Never write `geom` directly; it is derived from `lat`/`lng` by a model event. A PUT with invalid coordinates → 400; so does `GET /api/offers` with non-numeric or out-of-range `lat`/`lng`.
 
 ## Google Maps key (mobile map tiles, Fix 6 – 2026-10-07)
 - The Home map needs a Maps SDK for Android key. It is never committed: put `MAPS_API_KEY=<key>` in the git-ignored
@@ -70,7 +70,6 @@ Store restaurant coordinates, keep a PostGIS point in sync with them, and sort o
   The startup bootstrap still accepts a cached fix up to 1 h old (fast start); the next refresh/foreground corrects it.
 
 ## Known limitations
-- `GET /api/offers?lat=abc` → 500 leaking `str(e)` (pinned `xfail`, `tests/edge/test_edge_inputs.py`).
 - `/api/recommendations` computes Haversine in Python rather than PostGIS (identical results; see `recommendations.md`).
 - Existing restaurants (e.g. 11 "Burger") keep placeholder coordinates until the owner sets a location. Mobile registration sends no coordinates.
 - Restaurants at identical coordinates (e.g. several on the 41.0/28.9 placeholder) give overlapping markers; there is no clustering.
@@ -85,7 +84,7 @@ Home map (2026-10-08):
   - smoke `test_public_offers_carry_pickup_location` and `test_student_history_carries_pickup_location`
   - edge `tests/edge/test_edge_map_pickup.py`
   - opt-in writes `tests/writes/test_map_pickup_flow.py`: NULL address, 2 offers at one restaurant, claim → history (2 passed)
-  - gate green, mobile TS 14 = baseline
+  - gate green, mobile TS 14 = baseline at that time (0 since 2026-12-21)
 - The dev DB had 0 live offers, so the gate's offer-level checks ran on an empty list. The writes test covers that path.
 - Emulator (Android, debug build rebuilt with the key, [TEST] data, removed afterwards with `cleanup_test_data.py --apply`):
   - map tiles loaded with no `Authorization failure`

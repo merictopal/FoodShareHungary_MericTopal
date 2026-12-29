@@ -1,7 +1,7 @@
 # Thesis fact sheet
 
 This isn't a chapter. Use it to check every claim in the thesis. Details are in the domain docs; status is in `PROJECT_STATE.md`.
-Code facts are as of 2026-09-30. Status words: IMPLEMENTED / TESTED / DATABASE VERIFIED / AWS VERIFIED / OBSERVED / NOT TESTED.
+Code facts were checked on 2026-12-29 (code of `v1.3-thesis`); test results keep their original dates. Status words: IMPLEMENTED / TESTED / DATABASE VERIFIED / AWS VERIFIED / OBSERVED / NOT TESTED.
 
 ## 1. What the system implements
 - Flask REST API with PostgreSQL + PostGIS; React Native app (students + restaurants); React/Vite admin panel.
@@ -10,9 +10,12 @@ Code facts are as of 2026-09-30. Status words: IMPLEMENTED / TESTED / DATABASE V
 - XP/levels and a restaurant leaderboard via an SQL upsert (`qr.md`).
 - Private identity documents: private S3 prefixes, 5-minute pre-signed links for admins, the file deleted on reject (`documents.md`).
 - Restaurant location with PostGIS `geom`; offers sorted by `ST_DistanceSphere` (`location.md`).
-- Collaborative-filtering recommendations with a cold-start fallback (`recommendations.md`).
+- Hybrid recommendations: weighted scoring with collaborative filtering as one signal, plus a cold-start ranking (`recommendations.md`).
 - FCM push for new offers and verified claims, plus an **in-app notification inbox** (own stored rows, newest first, marked read on opening).
   Implemented and tested on 2026-09-30 (`notifications.md`).
+- Password reset with an e-mailed 6-digit code (stored as a hash, 15 minutes, single use, at most 5 wrong attempts) and recorded
+  consent to the terms at registration (`auth.md`).
+- Upload validation: JPEG/PNG/WebP detected from the file content, 5 MB for public images, 10 MB for documents (`documents.md`).
 - Admin verification, **account suspension** (students, users and restaurants can't log in, refresh or use existing tokens; admins are exempt and
   can't be suspended; 2026-09-30, `auth.md`), offer cancellation, audit-log viewer (`admin.md`).
 
@@ -25,29 +28,26 @@ Code facts are as of 2026-09-30. Status words: IMPLEMENTED / TESTED / DATABASE V
 - Environment: Android Emulator Pixel_7 (API 33), Windows 11, a single local backend.
 
 ## 3. Do NOT claim
-- More than the inbox does: no per-item read state, no inbox for restaurants or role `user`, no pagination beyond 50.
+- More than the inbox does: no per-item read state, no inbox rows for restaurants, no pagination beyond 50.
   (Before 2026-09-30 the app showed mock data; don't describe that older state as current.)
 - That **admins** can be suspended, or that an open mobile session is cut off instantly. It's cut off within ≤15 min, when the refresh fails.
-  The Google-login suspension path is NOT TESTED.
+  The Google-login suspension path is tested only with a mocked Google token (restaurant account), not with a real Google account.
 - **Production deployment**, real users, load/performance testing, or iOS / physical Android testing (NOT TESTED).
 - That the recommender **outperforms popularity in real use**. The evaluation is synthetic; the real DB has 0 validated claims from real users.
-- A working **password reset**. The code is e-mailed but never stored; there is no reset endpoint.
 - **Server-side logout / token revocation**.
 - That the **QR scanner lock** prevents double verification. The guarantee is the backend's atomic UPDATE; the lock only helps the client.
 - A large **automated test suite** from the evidence period, or "unit tests" (Chapter 6 evidence is mostly manual/API).
 - Outdated archived statements that were true only before 2026-09-29: unprotected endpoints, a public bucket, `geom` never written, duplicate claims allowed.
 - **Admin actions are audited**. Only auth events are logged.
-- Upload validation (file type/size). There is none.
+- That uploads are scanned for malware or fully decoded. Only the file signature and the size are checked.
 
 ## 4. Key limitations (details in the domain docs)
-- No JWT revocation. The FCM token isn't cleared on logout. Only role `student` (not `user`) gets new-offer notifications.
+- No JWT revocation. On logout the app clears the FCM token on a best-effort basis (3 s limit).
 - Suspension: no unsuspend action; suspending overwrites the previous verification status; an open session gets 403s until its access token
   expires, then the refresh fails and the app returns to login.
-- Document re-upload leaves orphans (13 remain in S3, private). Pickup times are never stored.
-- `str(e)` reaches clients from 22 code paths: QRService 3, student routes 4 (offers, recommendations, history, leaderboard), admin routes 9,
-  and upload 6 (all 5 routes via the storage message + `/user-document`'s own `except`); see each doc. Only 2 are pinned by `xfail`.
-- Rate limits are in-memory: 200/day + 50/hour per IP; auth 5/minute.
-- Forgot-password responses reveal whether an account exists when SMTP fails. An email-change collision → 500. Auth errors lack `success:false`.
+- Document re-upload leaves the previous file in storage (13 orphans in S3 when last checked on 2026-09-30, private). Pickup times are never stored.
+- Rate limits are in-memory: 200/day + 50/hour (per account with a valid access token, otherwise per IP); credential endpoints 5/minute per IP.
+- Some error responses lack `success:false` (missing/invalid token and wrong role in `role_required`, `/api/upload/user-document`).
 - Placeholder coordinates for existing restaurants. Recommendation distance is computed in Python.
 - Pre-existing data inconsistency: Burger 30 points / 2 meals and user 31 with XP 75 have no validated claims behind them (cause not established).
 
@@ -66,7 +66,7 @@ Code facts are as of 2026-09-30. Status words: IMPLEMENTED / TESTED / DATABASE V
 | Webcam scan | verify 200 → 400 → 404, XP +50, leaderboard +20/+1 |
 | Inbox (fix 19) | 2 offers → 6 rows (2 × 3 students); A sees own 2 rows newest first, B none of A's; anonymous 401; mark-read updated=2 (only A) |
 | Suspension (fix 20) | suspended student/user/restaurant: login 403 ×3, old access 403 ×3, old refresh 403 ×3; admin target 400; admin 27 200 |
-| Build/TS | tsc errors: mobile 17, admin 1 (baseline); release JS bundle builds |
+| Build/TS | tsc errors: mobile 0, admin 0 (2026-12-29; on 2026-09-29: 17 and 1); release JS bundle builds (2026-10-18) |
 
 ## 6. Thesis sections
 - **Ch. 6 (testing)**: environment; automated (in-process pytest suite vs. the live-server `test_api.py`) separated from manual/API tests;

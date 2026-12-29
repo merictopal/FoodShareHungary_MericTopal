@@ -28,8 +28,6 @@ A web panel where an admin verifies accounts, suspends users, cancels offers and
   - there is no unsuspend action
   - suspending overwrites the previous verification status (verified/unverified is lost)
   - an already-open session may keep getting 403 responses until its access token expires (≤15 min); then the refresh fails and the app returns to login
-- `str(e)` leaks in `message` from stats, pending, approve, reject, users, suspend, `user/<id>/stats` ("Server Error: …"), offers and
-  offer/cancel. Not from audit-logs or document-file. `POST /approve` with no `user_id` → a generic 500 (sanitised handler).
 - The header "Welcome, Super Admin" is hard-coded. The "meals claimed" stat counts pending claims too.
 - Duplicated types (`SystemUser`, `PendingUser`, `SortConfig`) across pages; see promote-shared-code debts.
 
